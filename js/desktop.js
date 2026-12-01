@@ -2,27 +2,27 @@ window.D1 = window.D1 || {};
 
 /* OMP 统一门户壳（原026） */
 D1.ompShell = function (activeMenu, content) {
-  const navItems = ['用户管理', '机构管理', '风控系统', '资金管理', '交易管理', '分润管理', '产品管理', '机具管理', '银行合作', '档案系统', '增值产品管理'];
-  const tabs = [['首页', 'standard-product'], ['机构签约管理', 'omp-list'], ['合作机构管理', 'omp-rate'], ['渠道号申请管理', 'standard-product']];
-  const menus = ['合作机构管理', '机构账号管理', '销售渠道管理', '业务人员管理', '接口联调情况查询', '科技公司代理商参数', '科技公司服务商参数', '科技公司代理商运营中心参数', '随行付代理商参数', '随行付服务商参数', '随行付代理商运营中心参数', '科技公司个人代理商参数模板', '入网鉴权模板管理', '机构签约管理', '机构换签管理', '渠道号申请管理'];
+  const navItems = [['用户管理','user'],['机构管理','org'],['风控系统','risk'],['资金管理','fund'],['交易管理','trade'],['›',''],['机构管理','org'],['银行合作','bank'],['分润管理','profit'],['产品管理','product'],['档案系统','file']];
+  const tabs = [['首页', 'standard-product'], ['工单管理', 'standard-product'], ['合作机构管理', 'omp-rate'], ['机构签约管理', 'omp-list']];
+  const menus = ['合作机构管理', '机构账号管理', '销售渠道管理', '业务人员管理', '接口联调情况查询', '科技公司代理商参数', '科技公司服务商参数', '科技公司代理商运营中心参数', '随行付服务商参数', '随行付代理商运营中心参数', '科技公司个人代理商参数模板', '入网鉴权模板管理', '机构签约管理', '机构换签管理', '渠道号申请管理', '机构拿货借记管理'];
   return `<section class="desktop-frame omp-frame" aria-label="运营管理平台">
-    <header class="system-topbar omp-topbar"><div class="system-logo omp-logo"><span>统一门户系统</span><small>当前内网</small></div><nav class="system-nav omp-nav">${navItems.map(n => `<span class="${n === '机构管理' ? 'active' : ''}">${n}</span>`).join('')}</nav><div class="system-user omp-user"><span class="user-avatar">P</span><span>P102623</span></div></header>
-    <div class="system-tabs omp-tabs"><span class="common-menu">常用菜单</span>${tabs.map(([t, go]) => `<button class="system-tab ${activeMenu === t ? 'active' : ''}" ${go === 'standard-product' ? 'data-action="standard-product"' : `data-go="${go}"`}>${t}<b>×</b></button>`).join('')}</div>
-    <div class="system-workspace"><aside class="system-sidebar omp-sidebar"><div class="system-menu-title">机构管理 <span>⌃</span></div>${menus.map(m => `<div class="system-submenu ${activeMenu === m ? 'active' : ''}" ${m === '机构签约管理' ? 'data-go="omp-list"' : m === '合作机构管理' ? 'data-go="omp-rate"' : 'data-action="standard-product"'}>${m}</div>`).join('')}</aside><main class="system-content">${content}</main></div>
+    <header class="system-topbar omp-topbar"><div class="system-logo omp-logo"><span>统一门户系统</span><small>当前内网</small></div><span class="omp-bar-ico">${D1.ico.menu}</span><span class="omp-bar-ico">${D1.ico.back}</span><nav class="system-nav omp-nav">${navItems.map(([n, ic], i) => n === '›' ? '<span class="omp-nav-sep">›</span>' : `<span class="${i === 1 ? 'active' : ''}">${ic ? D1.ico[ic] : ''}${n}</span>`).join('')}</nav><div class="system-user omp-user"><span class="omp-bar-ico">${D1.ico.export}</span><span class="user-avatar omp-avatar">${D1.ico.user}</span><span>P500009</span><span class="omp-logout">${D1.ico.logout}</span></div></header>
+    <div class="system-tabs omp-tabs">${tabs.map(([t, go]) => `<button class="system-tab ${activeMenu === t ? 'active' : ''}" ${go === 'standard-product' ? 'data-action="standard-product"' : `data-go="${go}"`}>${t}<b>×</b></button>`).join('')}</div>
+    <div class="system-workspace"><aside class="system-sidebar omp-sidebar"><div class="common-menu">常用菜单</div><div class="system-menu-title">机构管理 ${D1.chev(true)}</div>${menus.map(m => `<div class="system-submenu ${activeMenu === m ? 'active' : ''}" ${m === '机构签约管理' ? 'data-go="omp-list"' : m === '合作机构管理' ? 'data-go="omp-rate"' : 'data-action="standard-product"'}>${m}</div>`).join('')}</aside><main class="system-content">${content}</main></div>
   </section>`;
 };
 
 /* CSP 壳（测试环境：深色顶栏 + 页面小标签 + 内容区，签约页无窗口栏/侧边栏） */
 D1.cspShell = function (mode, content) {
-  const cspTop = `<header class="system-topbar csp-topbar"><div class="system-logo csp-logo"><img class="csp-logo-mark" src="assets/csp-logo-mark.png" alt=""><span>机构管理平台</span></div><nav class="system-nav csp-nav">${['首页', '商户管理', '交易数据', '分润管理', '风控管理', '产品中心', '账号管理', '营销平台'].map(n => `<span class="${n === '首页' ? 'active' : ''}">${n}</span>`).join('')}</nav><div class="system-user csp-user"><span class="csp-user-ico csp-mail-ico">✉</span><span class="csp-user-ico csp-download-ico">⭳</span><span class="csp-help">帮助中心</span><img class="user-avatar csp-user-avatar" src="assets/csp-user-avatar.png" alt=""><span class="csp-username">${mode === 'system' ? '曹县億柯凯瑞箱包店' : '生产测试代理商111'}</span></div></header>`;
+  const cspTop = `<header class="system-topbar csp-topbar"><div class="system-logo csp-logo">${D1.ico.logoMark}<span>机构管理平台</span></div><nav class="system-nav csp-nav">${['首页', '商户管理', '交易数据', '分润管理', '风控管理', '产品中心', '账号管理', '营销平台'].map(n => `<span class="${n === '首页' ? 'active' : ''}">${n}</span>`).join('')}</nav><div class="system-user csp-user"><span class="csp-user-ico csp-mail-ico">${D1.ico.mail}</span><span class="csp-user-ico csp-download-ico">${D1.ico.download}</span><span class="csp-help">帮助中心</span><span class="csp-avatar">${D1.ico.avatar}</span><span class="csp-username">${mode === 'system' ? '曹县億柯凯瑞箱包店' : '生产测试代理商111'}</span></div></header>`;
   if (mode === 'system') {
     const tabs = ['首页', '本机构管理', '消息中心'];
     return `<section class="desktop-frame csp-frame" aria-label="机构管理平台">${cspTop}
       <div class="system-tabs csp-tabs">${tabs.map(t => `<button class="system-tab ${t === '消息中心' ? 'active' : ''}" data-go="csp-sign">${t}<b>×</b></button>`).join('')}</div>
       <div class="system-workspace"><aside class="system-sidebar csp-sidebar">
-        <div class="system-menu-title">机构管理 <span>⌃</span></div>
+        <div class="system-menu-title">机构管理 ${D1.chev(true)}</div>
         <div class="system-submenu active">本机构管理</div><div class="system-submenu">下级机构管理</div><div class="system-submenu">办公员管理</div><div class="system-submenu">业务员管理</div>
-        <div class="system-menu-title">营销账户管理 <span>⌃</span></div>
+        <div class="system-menu-title">营销账户管理 ${D1.chev(true)}</div>
         <div class="system-submenu">账户资金查询</div><div class="system-submenu">营销转账明细</div>
       </aside><main class="system-content">${content}</main></div></section>`;
   }
@@ -47,15 +47,25 @@ D1.signTable = function (headers, rows, extraClass = '', colWidths = null) {
   const colgroup = colWidths ? `<colgroup>${colWidths.map(w => `<col style="width:${w}%">`).join('')}</colgroup>` : '';
   return `<table class="csp-sign-table ${extraClass}"${colWidths ? ' style="table-layout:fixed"' : ''}>${colgroup}<thead><tr>${headers.map(headCell).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(cell).join('')}</tr>`).join('')}</tbody></table>`;
 };
+/* D+1 完整费率组：独立签约页与《D+1结算产品补充协议》共用同一填充口径。
+   不收费时费率类型/费率值/保底/封顶以「/」占位并注明不收费；保底/封顶仅百分比适用，未配置或为 0 时填「/」。 */
+D1.d1FeeGroupTable = function (fee) {
+  const headers = ['结算时间', '收费方式', '费率类型', '费率值', '保底（元）', '封顶（元）'];
+  const settleTime = fee.settleTime || '次自然日结算';
+  if (fee.chargeType === '不收费') {
+    const table = D1.signTable(headers, [[settleTime, '不收费', '/', '/', '/', '/']]);
+    return `${table}<p class="csp-sign-note">不收费：费率类型、费率值、保底、封顶以「/」展示，与协议填充口径一致。</p>`;
+  }
+  const isPercent = fee.rateType === '百分比';
+  const limit = value => (value !== '' && value != null && Number(value) > 0) ? D1.rawValue(value) : '/';
+  const row = [settleTime, fee.chargeType, fee.rateType || '/', D1.feeText(fee), isPercent ? limit(fee.min) : '/', isPercent ? limit(fee.max) : '/'];
+  return D1.signTable(headers, [row]);
+};
 D1.productSignSection = function (name, kind = D1.state.signType) {
   const fee = name === 'D+1结算' ? (kind === 'change' ? D1.state.change : D1.state.open) : D1.productFee(name);
   const section = (label, tables, tags = '') => `<div class="csp-sign-block-item" data-sign-product="${name}" ${tags}><div class="csp-sign-label">${label}</div>${tables}</div>`;
   if (name === 'D+1结算') {
-    const charging = ['笔笔收', '节假日收'].includes(fee.chargeType);
-    const rateValue = charging ? D1.feeText(fee) : '不收费';
-    const rateHeader = fee.rateType === '固定值' ? '变更后费率（元/笔）' : '变更后费率（%）';
-    const table = D1.signTable(['费率类型', rateHeader], [['D+1结算手续费', rateValue]]);
-    return section('D+1结算产品', table);
+    return section('D+1结算产品', D1.d1FeeGroupTable(fee));
   }
   if (name === '外卡') {
     const schema = D1.PRODUCT_SCHEMA['外卡'];
@@ -208,11 +218,9 @@ D1.renderOmpList = function () {
 D1.ompDetail = function () {
   const names = D1.openProducts();
   const sections = D1.signProductSections(names, 'open');
-  const agreements = D1.openAgreementNames(names).map(n => `《${n}》`).join('、');
   D1.modal('产品开通详情', `<div class="omp-detail-head"><div>机构名称：${D1.ORG}</div><div>机构ID：99751919</div><div>合作经理：若竹</div></div>
     <div class="omp-detail-sub">申请类型：产品开通 · 本次开通：${names.join('、')}</div>
-    <div class="omp-sign-data">${sections}</div>
-    <div class="omp-detail-sub" style="margin-top:14px">签约协议：<span class="link">${agreements}</span></div>`, `<button class="button button-primary" data-action="close-modal">确定</button>`, 'modal-lg');
+    <div class="omp-sign-data">${sections}</div>`, `<button class="button button-primary" data-action="close-modal">确定</button>`, 'modal-lg');
 };
 
 D1.renderOmpRate = function () {

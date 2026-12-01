@@ -1,0 +1,87 @@
+/* 真实费率展示页（CSP 本机构管理 + OMP 合作机构管理），评审版与纯净版共用 */
+.real-rate-table-wrap{overflow-x:auto}
+.real-rate-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;color:#333}
+.real-rate-table th,.real-rate-table td{border:1px solid #e8e8e8;padding:11px 12px;text-align:center;vertical-align:middle}
+.real-rate-table thead th{background:#fafafa;font-weight:500;color:#333}
+.real-rate-table th .help-dot{display:inline-grid;place-items:center;width:13px;height:13px;margin-right:3px;color:#fff;background:#b9c3d4;border-radius:50%;font-size:9px}
+.real-rate-table .product-col{width:26%;text-align:left}
+.real-rate-table .rate-group-col{width:7%}
+.real-rate-table .rate-group-name{font-weight:500;background:#fafafa}
+.real-rate-table .d1-rate-row td{background:#f5f9ff}
+.real-rate-table .d1-rate-row .rate-row-sub{display:block;margin-top:4px;color:#7d8ba0;font-size:11px;font-weight:400}
+.real-rate-table .no-charge-label{color:#0b9565}
+.rate-table-footer{display:flex;align-items:center;justify-content:flex-end;gap:16px;margin-top:10px;color:#8a96a7;font-size:11px}
+
+/* CSP：机构管理平台本机构管理费率页 */
+.csp-rates-frame{background:#f2f4f7}
+.csp-rate-workspace{display:flex;min-height:700px}
+.csp-rate-sidebar{width:172px;flex:0 0 172px;padding:12px 0;background:#fff;border-right:1px solid #e6ebf1}
+.csp-collapse-label{display:flex;align-items:center;gap:7px;padding:0 14px 10px;color:#5c6b82;font-size:12px}
+.csp-side-parent{padding:10px 14px;color:#344259;font-size:12px;font-weight:500}
+.csp-side-item{display:flex;align-items:center;justify-content:space-between;width:calc(100% - 10px);margin:0 5px;padding:8px 9px 8px 20px;border:0;background:transparent;color:#748196;font-size:11px;text-align:left;cursor:pointer}
+.csp-side-item>span{color:inherit}
+.csp-side-item.active{position:relative;color:var(--blue);background:#edf4ff}
+.csp-side-item.active::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--blue)}
+.csp-rate-content{flex:1;min-width:0;padding:14px;display:flex;flex-direction:column;gap:12px}
+.csp-rate-section{background:#fff;border:1px solid #e7ebf0;border-radius:4px}
+.csp-rate-section>header{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid #f0f2f5}
+.csp-rate-section>header h2{font-size:14px;font-weight:500}
+.csp-rate-section>header button{border:0;background:transparent;color:#8a96a7;font-size:12px;cursor:pointer}
+.csp-rate-section.collapsed .csp-rate-section-body{display:none}
+.csp-rate-section-body{padding:14px 16px}
+.rate-empty{padding:32px;text-align:center;color:#9aa4b2;font-size:12px}
+
+/* 两版框架差异兜底：确保 workspace 不被外层 flex/块级样式打散 */
+.csp-rates-frame{display:block}
+.csp-rates-frame .csp-rate-workspace{display:flex;flex-direction:row;width:100%;min-height:700px}
+.csp-rates-frame .csp-rate-sidebar{width:172px;flex:0 0 172px;min-width:172px}
+.csp-rates-frame .csp-rate-content{flex:1 1 auto;min-width:0}
+.csp-rates-frame .csp-side-item{display:flex}
+
+/* OMP：统一门户合作机构管理费率浮层 */
+.omp-rate-backdrop{position:absolute;inset:0;z-index:20;display:flex;align-items:flex-start;justify-content:center;padding:28px 0;background:rgba(43,52,66,.38);overflow:auto}
+.omp-rate-panel{width:min(1040px,92%);background:#fff;border-radius:4px;box-shadow:0 18px 50px rgba(21,30,45,.28)}
+.omp-rate-panel-header{display:flex;align-items:center;justify-content:center;position:relative;padding:15px;border-bottom:1px solid #f0f2f5}
+.omp-rate-panel-header h2{font-size:15px;font-weight:500}
+.omp-rate-panel-header span{position:absolute;right:16px;color:#8a96a7;font-size:11px}
+.omp-rate-panel .real-rate-table{border:0}
+.omp-rate-panel .real-rate-table th,.omp-rate-panel .real-rate-table td{border-bottom:1px solid #f0f2f5;border-top:0;border-left:0;border-right:0}
+.omp-rate-panel-footer{display:flex;flex-direction:column;align-items:center;gap:12px;padding:8px 18px 18px}
+.omp-rate-meta{display:flex;align-items:center;gap:14px;align-self:flex-end;color:#8a96a7;font-size:11px}
+.omp-rate-meta span{color:#8a96a7}
+.omp-virtual-fee{margin:20px 22px 4px}
+.omp-virtual-fee h3{margin-bottom:12px;font-size:13px;font-weight:500;text-align:center}
+.omp-virtual-fee td,.omp-virtual-fee th{padding:10px}
+.omp-virtual-fee thead th{font-weight:500}
+.omp-sidebar .common-menu{padding:2px 16px 10px;color:#9aa4b2;font-size:11px}
+.omp-user .omp-logout{margin-left:8px;opacity:.85;cursor:pointer;display:inline-flex;align-items:center}
+.omp-virtual-fee h3{font-size:14px}
+
+/* 真实系统 SVG 图标：跨字体稳定，替代 unicode 符号 */
+.omp-topbar .omp-bar-ico{display:inline-flex;align-items:center;margin-right:14px;opacity:.92}
+.omp-nav>span{display:inline-flex;align-items:center;gap:5px}
+.omp-nav>span svg{opacity:.9}
+.omp-nav .omp-nav-sep{color:#9fb3d1;gap:0}
+.omp-avatar{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#3d7fff;color:#fff;font-size:0}
+.omp-avatar svg{display:block}
+.system-menu-title svg{vertical-align:-1px;margin-left:4px}
+.csp-user-ico{display:inline-flex;align-items:center;justify-content:center}
+.csp-user-ico svg{display:block}
+.csp-logo .csp-logo-svg{display:block;flex:0 0 28px}
+.csp-avatar{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;overflow:hidden;flex:0 0 28px}
+.csp-avatar svg{display:block}
+/* 演示壳内容区：桌面页超宽时允许横向滚动，避免挤压裁切 */
+.prototype-stage:has(.desktop-frame){overflow-x:auto}
+.standalone-preview .prototype-stage{padding:0;overflow-x:auto}
+.csp-collapse-label{gap:7px}
+.csp-collapse-label svg{opacity:.75}
+.csp-side-parent{display:flex;align-items:center;gap:7px}
+.csp-side-parent>span{flex:1}
+.csp-side-parent svg{opacity:.8}
+.csp-side-item{display:flex;align-items:center;gap:7px}
+.csp-side-item>span{flex:1}
+.csp-side-item>svg:first-child{opacity:.65;flex:0 0 auto}
+.csp-side-item>svg:last-child{opacity:.6;flex:0 0 auto}
+.csp-side-item.active>svg{opacity:1}
+.csp-rate-section>header button{display:inline-flex;align-items:center;gap:5px}
+.csp-rate-section>header button svg{opacity:.75}

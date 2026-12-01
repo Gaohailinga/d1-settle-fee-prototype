@@ -26,7 +26,8 @@ D1.render = function () {
 
 D1.go = function (route) {
   if (!D1.meta[route]) return;
-  if (route === 'csp-complete') D1.state.signed = true;
+  if (route === 'csp-complete') { D1.state.signed = true; if (D1.applySignedConfiguration) D1.applySignedConfiguration(); }
+  if (route === 'mobile-change') { D1.state.changeEditing = false; Object.assign(D1.state.change, D1.state.effective, { material: false }); }
   D1.state.route = route;
   D1.closeModal();
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -174,10 +175,12 @@ D1.showSignConfirm = function () {
 };
 
 D1.viewAgreement = function (name = 'D+1 结算产品补充协议') {
-  D1.modal(name, `<article class="agreement-document"><h2>${name}</h2><p>甲方：宁乡市云溪餐饮有限公司</p><p>乙方：随行付支付有限公司</p><h4>结算服务</h4><p>双方就 D+1 结算产品的开通、服务费率及相关服务事项达成本补充协议。结算时间为次自然日结算。</p><h4>费用约定</h4><p>具体收费方式、费率类型、签约费率、保底和封顶以本协议签署页所载信息为准。产品权限与手续费配置分别生效。</p><h4>协议效力</h4><p>本协议经双方电子签署后生效，未尽事宜按双方已签署的基础合作协议执行。</p><div class="agreement-document-seal">电子签署<br>演示文件</div></article>`, `<button class="button button-secondary" data-action="close-modal">关闭</button><button class="button button-primary" data-action="download-agreement" data-name="${name}">下载协议</button>`, 'modal-lg');
+  /* D+1 协议按工单费率组填充，与独立签约页共用 D1.d1FeeGroupTable，保证展示口径一致 */
+  const feeTable = name.includes('D+1') ? `<h4>费用约定</h4>${D1.d1FeeGroupTable(D1.currentFee())}<p>产品权限与手续费配置分别生效。</p>` : `<h4>费用约定</h4><p>具体收费方式、费率类型、签约费率、保底和封顶以本协议签署页所载信息为准。产品权限与手续费配置分别生效。</p>`;
+  D1.modal(name, `<article class="agreement-document"><h2>${name}</h2><p>甲方：宁乡市云溪餐饮有限公司</p><p>乙方：随行付支付有限公司</p><h4>结算服务</h4><p>双方就 D+1 结算产品的开通、服务费率及相关服务事项达成本补充协议。结算时间为次自然日结算。</p>${feeTable}<h4>协议效力</h4><p>本协议经双方电子签署后生效，未尽事宜按双方已签署的基础合作协议执行。</p><div class="agreement-document-seal">电子签署<br>演示文件</div></article>`, `<button class="button button-secondary" data-action="close-modal">关闭</button><button class="button button-primary" data-action="download-agreement" data-name="${name}">下载协议</button>`, 'modal-lg');
 };
 
-D1.rateHistory = function () {
+D1.rateHistory = D1.rateHistory || function () {
   const fee = D1.currentFee();
   D1.modal('D+1 历史配置记录', `<div class="desktop-table-wrap"><table class="desktop-table"><thead><tr><th>生效时间</th><th>收费方式</th><th>费率类型</th><th>签约费率</th><th>状态</th></tr></thead><tbody><tr><td>2026-11-23 11:20</td><td>${fee.chargeType}</td><td>${fee.rateType}</td><td>${D1.feeText(fee)}</td><td><span class="status-pill status-success">生效中</span></td></tr><tr><td>2026-10-18 09:30</td><td>笔笔收</td><td>百分比</td><td>0.38%</td><td><span class="status-pill status-neutral">已作废</span></td></tr></tbody></table></div><div class="table-footnote">${D1.icon('info')}历史记录仅用于查询，不允许修改或删除。</div>`, `<button class="button button-primary" data-action="close-modal">关闭</button>`, 'modal-lg');
 };
@@ -208,12 +211,13 @@ D1.reviewDemo = function (action) {
     'reject-change': () => D1.rejectApproval('change'),
     'demo-sign-open': () => { D1.state.signType = 'open'; D1.render(); D1.toast('已切换为产品开通签约'); },
     'demo-sign-change': () => { D1.state.signType = 'change'; D1.render(); D1.toast('已切换为费率变更签约'); },
+    'go-mobile-change-entry': () => D1.go('mobile-change-entry'),
     'go-mobile-change': () => D1.go('mobile-change'),
     'go-omp-order': () => D1.go('omp-order'),
     'go-csp-archive': () => D1.go('csp-archive'),
     'demo-archive-batch': () => { D1.state.archiveMode = true; D1.render(); },
     'demo-archive-collapse': () => { D1.state.archiveCollapsed['补充协议'] = !D1.state.archiveCollapsed['补充协议']; D1.render(); },
-    'demo-rate-history': D1.rateHistory,
+    'demo-rate-history': () => D1.rateHistory(),
     'demo-omp-percent': () => { D1.render(); },
     'demo-config-fail': () => { D1.state.configFailed = true; D1.render(); D1.toast('已模拟机构成本配置失败', 'warning'); },
     'demo-config-retry': () => { D1.state.configFailed = false; D1.render(); D1.toast('失败配置项已重试成功'); }
@@ -239,6 +243,8 @@ D1.handleAction = function (action, el) {
     'close-order': () => D1.toast('原系统关闭工单流程不在本次演示范围内'),
     'open-order': () => D1.go(el.dataset.orderType || 'mobile-open-approval'),
     'submit-fee': () => D1.submitFee(kind),
+    'start-change': () => { D1.state.changeEditing = true; Object.assign(D1.state.change, D1.state.effective, { material: false }); D1.render(); },
+    'cancel-change': () => { D1.state.changeEditing = false; Object.assign(D1.state.change, D1.state.effective, { material: false }); D1.render(); },
     'save-draft': () => D1.toast('草稿已保存'),
     'upload-material': () => { D1.state[kind].material = true; D1.render(); D1.toast('审批材料已上传'); },
     'remove-material': () => { D1.state[kind].material = false; D1.render(); },
@@ -273,6 +279,7 @@ D1.handleAction = function (action, el) {
     'reject-approval': () => D1.rejectApproval(kind),
     'confirm-reject': () => { const reason = document.getElementById('reject-reason').value.trim(); if (!reason) return D1.toast('请填写驳回原因', 'error'); D1.state.rejectReason = reason; D1.state[kind === 'open' ? 'openApproval' : 'changeApproval'] = '审批驳回'; D1.closeModal(); D1.render(); D1.toast('申请已驳回', 'warning'); },
     'resubmit': () => D1.go(kind === 'open' ? 'mobile-open' : 'mobile-change'),
+    'resubmit-change': () => { D1.state.changeApproval = '待负责人审批'; D1.state.rejectReason = ''; D1.render(); D1.toast('费率变更已重新提交，等待负责人审批'); },
     'go-sign': () => { D1.state.signType = kind; D1.go('csp-sign'); },
     'start-sign': D1.startSign,
     'continue-sign': D1.showSignConfirm,
@@ -285,7 +292,7 @@ D1.handleAction = function (action, el) {
     'archive-cancel': () => { D1.state.archiveMode = false; D1.state.archiveSelected = []; D1.render(); },
     'archive-download': () => { const count = D1.state.archiveSelected.length; if (!count) return; D1.state.archiveMode = false; D1.state.archiveSelected = []; D1.render(); D1.toast(`已开始下载 ${count} 份协议`); },
     'toggle-agreement-group': () => { const group = el.dataset.group; D1.state.archiveCollapsed[group] = !D1.state.archiveCollapsed[group]; D1.render(); },
-    'rate-history': D1.rateHistory,
+    'rate-history': () => D1.rateHistory(),
     'refresh-config': () => D1.toast('配置结果已刷新'),
     'retry-config': () => { el.innerHTML = '<span class="loading-spinner"></span> 重试中'; el.disabled = true; setTimeout(() => { D1.state.configFailed = false; D1.render(); D1.toast('失败配置项重试成功，其余配置未重复执行'); }, 700); }
   };
@@ -315,6 +322,10 @@ document.addEventListener('change', event => {
   if (el.matches('[data-fee-kind][data-fee-key]')) {
     const fee = D1.state[el.dataset.feeKind];
     fee[el.dataset.feeKey] = el.value;
+    if (el.dataset.feeKey === 'chargeType') {
+      /* 切换收费方式时重置费率类型与费率值，不收费/收费切换后字段显隐与校验与产品开通完全一致 */
+      fee.rateType = ''; fee.rate = '0'; fee.min = '0'; fee.max = '0'; fee.material = false;
+    }
     if (el.dataset.feeKey === 'rateType') {
       /* 切换费率类型时恢复默认值，避免遗留旧单位数据 */
       fee.rate = '0'; fee.min = '0'; fee.max = '0'; fee.material = false;
@@ -324,6 +335,9 @@ document.addEventListener('change', event => {
   if (el.matches('[data-pfee-name][data-pfee-key]')) {
     D1.productFee(el.dataset.pfeeName)[el.dataset.pfeeKey] = el.value;
     if (el.tagName === 'SELECT') D1.render();
+  }
+  if (el.matches('input[name="profitPolicy"]')) {
+    D1.state.profitPolicy = el.value;
   }
   if (el.matches('[data-agreement-check]')) {
     const name = el.dataset.agreementCheck;
@@ -343,11 +357,6 @@ document.addEventListener('input', event => {
   if (el.matches('input[data-pfee-name][data-pfee-key]')) D1.productFee(el.dataset.pfeeName)[el.dataset.pfeeKey] = el.value;
 });
 
-document.getElementById('demo-toggle').addEventListener('click', () => {
-  const panel = document.getElementById('demo-panel');
-  panel.hidden = !panel.hidden;
-  document.getElementById('demo-toggle').setAttribute('aria-expanded', String(!panel.hidden));
-});
 
 document.getElementById('reset-demo').addEventListener('click', () => {
   const route = D1.state.route;
@@ -355,7 +364,8 @@ document.getElementById('reset-demo').addEventListener('click', () => {
     products: ['D+1结算'],
     productFees: {},
     open: { chargeType: '不收费', rateType: '', rate: '0', min: '0', max: '0', material: false },
-    change: { chargeType: '笔笔收', rateType: '', rate: '0', min: '0', max: '0', material: false },
+    change: { settleTime: '次自然日结算', chargeType: '笔笔收', rateType: '百分比', rate: '0.35', min: '0', max: '0', material: false },
+    profitPolicy: 'month1',
     openApproval: '待负责人审批', changeApproval: '待负责人审批', signType: 'open', signed: false,
     archiveMode: false, archiveSelected: [], archiveCollapsed: {}, configFailed: false, redlineFor: '', redlineKind: '', rejectReason: '', route
   });

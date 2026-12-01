@@ -36,16 +36,23 @@ D1.row = function (label, control, opts = {}) {
 };
 
 /* ============ 功能开通入口（原 004 页 + 新增 D+1 行） ============
-   产品开通进入 mobile-open；已开通产品可从费率信息变更入口进入 mobile-change，
-   变更入口展示 D+1 当前收费方式与费率摘要。 */
+   仅保留产品开通类入口；费率信息变更不在此页，从独立的「信息变更」页进入。 */
 D1.renderMobileEntry = function () {
-  const change = D1.state.change;
-  const summary = D1.feeText(change);
   const body = `<div class="std-entry-group">
       <button class="std-entry-row" data-go="mobile-open"><span class="t">产品开通</span><span class="d">外卡、翼支付、白条分期、订单支付、智慧营销、分账、银行账户（仅天阙非个代）</span><i class="arrow">›</i></button>
-      <button class="std-entry-row" data-go="mobile-change"><span class="t">费率信息变更</span><span class="d">D+1结算（已开通） · 当前${change.chargeType}${change.rateType ? ' · ' + change.rateType : ''} · ${summary}</span><i class="arrow">›</i></button>
       <button class="std-entry-row" data-action="standard-product"><span class="t">D0产品开通</span><span class="d">D0提现-快速到账、D0自动-定时到账</span><i class="arrow">›</i></button>
       <button class="std-entry-row" data-action="standard-product"><span class="t">推荐权限开通</span><i class="arrow">›</i></button>
+    </div>`;
+  return D1.phone(D1.ORG, body, '', 'mobile-entry');
+};
+
+/* ============ 信息变更独立入口（对齐「费率变更入口.jpg」） ============
+   工商信息变更、结算信息变更沿用原系统功能，仅费率信息变更进入本次 D+1 变更流程。 */
+D1.renderMobileChangeEntry = function () {
+  const body = `<div class="std-entry-group">
+      <button class="std-entry-row" data-action="standard-product"><span class="t std-entry-title-ic">${D1.icon('biz-change', 'entry-ic')}工商信息变更</span><i class="arrow">›</i></button>
+      <button class="std-entry-row" data-action="standard-product"><span class="t std-entry-title-ic">${D1.icon('settle-change', 'entry-ic')}结算信息变更</span><i class="arrow">›</i></button>
+      <button class="std-entry-row" data-go="mobile-change"><span class="t std-entry-title-ic">${D1.icon('rate-change', 'entry-ic')}费率信息变更</span><i class="arrow">›</i></button>
     </div>`;
   return D1.phone(D1.ORG, body, '', 'mobile-entry');
 };
@@ -88,27 +95,49 @@ D1.productFeeRows = function (name) {
   return `<div class="std-form" data-pfee-form="${name}">${groupsHtml}</div>`;
 };
 
-/* 低于红线审批邮件截图弹窗：1:1 对齐参考图的白底圆角卡片、浅灰上传框、红色说明与双按钮 */
+/* 低于红线审批邮件截图弹窗：1:1 对齐「费率信息变更低于红线补充审批截图页.jpg」——标题含“或者补充材料”、低于限制费率清单、“审批截图”上传区、红色注释与取消/上传并提交双按钮 */
 D1.redlineSheet = function (name, lowFields) {
   const kind = D1.state.redlineKind || 'open';
   const fee = name === 'D+1结算' ? D1.state[kind] : D1.productFee(name);
   return `<div class="std-redline-mask" data-action="redline-backdrop">
     <div class="std-redline-sheet" role="alertdialog" aria-modal="true" aria-labelledby="redline-title">
-      <h3 class="std-redline-title" id="redline-title">以下费率低于限制，请提供审批邮件截图</h3>
+      <h3 class="std-redline-title" id="redline-title">以下费率低于限制，请提供审批邮件截图或者补充材料</h3>
       <div class="std-redline-rates">${lowFields.map(f => `<div class="std-redline-rate"><span class="rl-lab">${f.label}</span><span class="rl-line"></span><span class="rl-val">${f.value}</span></div>`).join('')}</div>
       <div class="std-redline-upload">
+        <div class="std-redline-upload-label">审批截图</div>
         ${fee.material
           ? `<div class="std-redline-file"><div class="std-redline-file-thumb"><span>已上传</span><strong>审批邮件截图</strong></div><button class="std-redline-file-name" data-action="remove-pfee-material" data-name="${name}" title="点击移除后重新上传">审批邮件截图.png <span>×</span></button></div>`
           : `<button class="std-redline-upbtn" data-action="upload-pfee-material" data-name="${name}" aria-label="点击上传审批邮件截图"><span class="plus">+</span><span>点击上传</span></button>`}
       </div>
-      <div class="std-redline-note"><strong>注:</strong>负责人审核通过后将发送系统消息至[合作机构管理平台] 请提醒机构签署协议</div>
+      <div class="std-redline-note"><strong>注：</strong>最终风控人员审核通过后将发送系统消息至【合作机构管理平台】请提醒机构签署协议</div>
       <div class="std-redline-foot"><button class="std-redline-btn cancel" data-action="redline-cancel" data-name="${name}">取消</button><button class="std-redline-btn confirm" data-action="redline-confirm" data-name="${name}">上传并提交</button></div>
     </div>
   </div>`;
 };
 
+/* 费率信息变更编辑页：1:1 还原原始截图 017/018/019/020 版式。
+   结构 = 分润处理要求*（单选）→ 签约费率横向 tab 滑块 → 已开通产品费率卡片（直接编辑，预填当前生效值）。
+   与产品开通区分：无产品勾选网格、无"变更费率"二次进入按钮；D+1 卡片排最后。 */
+D1.renderMobileChangeEdit = function () {
+  const fee = D1.state.change;
+  const policy = D1.state.profitPolicy || 'month1';
+  const tabs = ['线下', '线上', '分账', '外卡', '翼支付', '白条分期', '活动费率', '指定/特殊行业', 'D0结算', '智慧营销', '订单支付', '银行账户', 'D+1结算'];
+  const isD1Low = D1.state.redlineFor === 'D+1结算' && ['笔笔收', '节假日收'].includes(fee.chargeType) && fee.rate && Number(fee.rate) < 0.25;
+  const d1Sheet = isD1Low ? D1.redlineSheet('D+1结算', [{ label: D1.d1RateLabel(fee), value: D1.formatFeeNumber(fee.rate) }]) : '';
+  const body = `<div class="std-profit-block">
+      <div class="std-profit-label">分润处理要求<span class="req-star">*</span></div>
+      <label class="std-radio"><input type="radio" name="profitPolicy" value="month1" ${policy === 'month1' ? 'checked' : ''}><span class="std-radio-dot"></span>从本月1号开始按照新费率计算</label>
+      <label class="std-radio"><input type="radio" name="profitPolicy" value="none" ${policy === 'none' ? 'checked' : ''}><span class="std-radio-dot"></span>无需处理（从修改成功当日起生效）</label>
+    </div>
+    ${D1.band('签约费率')}<div class="std-rate-tabs std-rate-tabs-scroll">${tabs.map(t => `<span class="${t === 'D+1结算' ? 'active' : ''}" data-tab-target="${t}">${t}</span>`).join('')}</div>
+    ${D1.band('D+1结算')}${D1.feeRows('change')}${d1Sheet}`;
+  const footer = `<button class="std-foot-btn secondary" data-go="mobile-change-entry">返回</button><button class="std-foot-btn primary" data-action="submit-fee" data-kind="change">提交</button>`;
+  return D1.phone(D1.ORG, body, footer, 'mobile-change-entry');
+};
+
 D1.renderMobileForm = function (kind) {
   const isOpen = kind === 'open';
+  if (!isOpen) return D1.renderMobileChangeEdit();
   const products = D1.PRODUCTS;
   const productSection = `${D1.band('本次可申请开通产品', isOpen ? `已选 ${D1.state.products.length} 项` : '')}
     <div class="std-product-grid">${products.map(name => `<label class="std-product ${D1.state.products.includes(name) ? 'selected' : ''}"><input type="checkbox" data-product="${name}" ${D1.state.products.includes(name) ? 'checked' : ''}><span class="std-check"></span><span>${name}</span></label>`).join('')}</div>`;
@@ -127,7 +156,7 @@ D1.renderMobileForm = function (kind) {
         const sheet = low.length ? D1.redlineSheet(name, low) : '';
         return `${D1.band(schema.band)}${D1.productFeeRows(name)}${sheet}`;
       }).join('')
-    : `${D1.band('结算费率设置', '费率信息变更')}${(() => {
+    : `${D1.band('D+1结算')}${(() => {
         const fee = D1.state.change;
         const isD1Low = D1.state.redlineFor === 'D+1结算' && ['笔笔收', '节假日收'].includes(fee.chargeType) && fee.rate && Number(fee.rate) < 0.25;
         const d1Sheet = isD1Low ? D1.redlineSheet('D+1结算', [{ label: D1.d1RateLabel(fee), value: D1.formatFeeNumber(fee.rate) }]) : '';
@@ -136,8 +165,8 @@ D1.renderMobileForm = function (kind) {
   const body = `${D1.mobileSteps(0)}
     ${isOpen ? productSection : `${D1.band('签约费率')}<div class="std-rate-tabs"><span>线下</span><span>线上</span><span>分账</span><span>外卡</span><span>翼支付</span><span>白条分期</span><span>D0结算</span><span class="active">D+1结算</span></div>`}
     ${feeSections}`;
-  const footer = `<button class="std-foot-btn secondary" data-go="mobile-entry">返回</button><button class="std-foot-btn primary" data-action="submit-fee" data-kind="${kind}">提交</button>`;
-  return D1.phone(D1.ORG, body, footer, 'mobile-entry');
+  const footer = `<button class="std-foot-btn secondary" ${isOpen ? 'data-go="mobile-entry"' : 'data-action="cancel-change"'}>返回</button><button class="std-foot-btn primary" data-action="submit-fee" data-kind="${kind}">提交</button>`;
+  return D1.phone(D1.ORG, body, footer, isOpen ? 'mobile-entry' : 'mobile-change-entry');
 };
 
 /* ============ 工单管理（原 015 页版式） ============ */
@@ -162,6 +191,47 @@ D1.materialBlock = function (f) {
   if (!f.material) return '';
   return `<div class="std-material"><div class="std-material-label">审批邮件截图附件</div>
     <div class="std-material-thumb" role="img" aria-label="审批邮件截图" title="审批邮件截图.png"></div></div>`;
+};
+
+/* 费率变更对比：同一费率上下两行，上行灰色「原费率」，下行橙色「修改后」。 */
+D1.changeRateCompare = function (fieldName, label, oldValue, newValue) {
+  return `<div class="change-compare-item">
+    <div class="change-compare-name">${fieldName}</div>
+    <div class="change-compare-values">
+      <div class="change-compare-line"><span>${label}</span><span class="change-old">原费率： ${oldValue}</span></div>
+      <div class="change-compare-line"><span>${label}</span><span class="change-new">修改后： ${newValue}</span></div>
+    </div>
+  </div>`;
+};
+
+/* D+1 费率变更详情：保留收费方式等必要配置，仅费率数值使用原页面上下行对比。 */
+D1.changeFeeDetail = function (oldFee, newFee) {
+  const charging = ['笔笔收', '节假日收'].includes(newFee.chargeType);
+  const oldCharging = ['笔笔收', '节假日收'].includes(oldFee.chargeType);
+  const rateLabel = D1.d1RateLabel(newFee).replace(/（%）/, ' (%)').replace(/（元\/笔）/, ' (元/笔)');
+  const oldRateLabel = D1.d1RateLabel(oldFee).replace(/（%）/, ' (%)').replace(/（元\/笔）/, ' (元/笔)');
+  const value = (fee, key) => D1.formatFeeNumber(fee[key]) || '0.00';
+  let comparison;
+  if (!charging || !oldCharging) {
+    comparison = D1.changeRateCompare('D+1结算手续费', '收费方式', oldFee.chargeType, newFee.chargeType);
+  } else {
+    comparison = D1.changeRateCompare('D+1结算手续费', rateLabel, value(oldFee, 'rate'), value(newFee, 'rate'));
+    if (newFee.rateType === '百分比' || oldFee.rateType === '百分比') {
+      comparison += D1.changeRateCompare('D+1结算手续费', '保底值 (元)', value(oldFee, 'min'), value(newFee, 'min'));
+      comparison += D1.changeRateCompare('D+1结算手续费', '封顶值 (元)', value(oldFee, 'max'), value(newFee, 'max'));
+    }
+    if (oldRateLabel !== rateLabel) {
+      comparison = `<div class="change-config-note">费率类型：${oldFee.rateType} → ${newFee.rateType}</div>${comparison}`;
+    }
+  }
+  return `${D1.band('D+1结算')}
+    <div class="change-fee-meta">
+      ${D1.row('结算时间', `<span class="val">${newFee.settleTime || '次自然日结算'}</span>`)}
+      ${D1.row('收费方式', `<span class="val">${newFee.chargeType}</span>`)}
+      ${charging && newFee.rateType ? D1.row('费率类型', `<span class="val">${newFee.rateType}</span>`) : ''}
+    </div>
+    <div class="change-compare-list">${comparison}</div>
+    ${D1.materialBlock(newFee)}`;
 };
 
 /* ============ 审批详情（原 013/016 页版式，底部 驳回 / 通过） ============ */
@@ -195,7 +265,8 @@ D1.renderMobileApproval = function (kind) {
     <div class="std-form">${rows}</div>
     ${D1.materialBlock(f)}`;
   };
-  const d1FeeSection = `${D1.band('D+1结算')}
+  /* D+1 区块：产品开通页展示当前费率；费率变更页展示「变更前 → 变更后」对比卡片 */
+  const d1FeeSection = isOpen ? `${D1.band('D+1结算')}
     <div class="std-form">
       ${D1.row('结算时间', '<span class="val">次自然日结算</span>')}
       ${D1.row('收费方式', `<span class="val">${fee.chargeType}</span>`)}
@@ -204,19 +275,21 @@ D1.renderMobileApproval = function (kind) {
       ${D1.row(D1.hw('D+1结算手续费保底值（元）'), `<span class="val">${fee.min || '未配置'}</span>`)}
       ${D1.row(D1.hw('D+1结算手续费封顶值（元）'), `<span class="val">${fee.max || '未配置'}</span>`)}` : ''}
     </div>
-    ${D1.materialBlock(fee)}`;
-  const body = `${D1.mobileSteps(passed ? 2 : 1)}
-    ${rejected ? '<div class="std-tip">审批已驳回，请修改后重新提交。</div>' : passed ? '<div class="std-tip">审核通过，请通知机构在 CSP 完成签约。</div>' : ''}
+    ${D1.materialBlock(fee)}` : D1.changeFeeDetail(D1.state.effective, fee);
+  const body = `${isOpen ? D1.mobileSteps(passed ? 2 : 1) : ''}
+    ${rejected && !isOpen ? `<div class="change-reject-banner">驳回原因： ${D1.state.rejectReason || '测试'}</div>` : rejected ? '<div class="std-tip">审批已驳回，请修改后重新提交。</div>' : passed ? '<div class="std-tip">审核通过，请通知机构在 CSP 完成签约。</div>' : ''}
     ${D1.band('机构信息')}
     <div class="std-form">
       ${D1.row('机构 ID', '<span class="val">99751919</span>')}
       ${D1.row('机构名称', `<span class="val">${D1.ORG}</span>`)}
       ${D1.row('申请类型', `<span class="val">${isOpen ? '产品开通' : '费率信息变更'}</span>`)}
-      ${isOpen ? D1.row('本次开通产品', `<span class="val">${ordered.join('、')}</span>`) : ''}
+      ${isOpen ? D1.row('本次开通产品', `<span class="val">${ordered.join('、')}</span>`) : D1.row('分润处理要求', `<span class="val">${D1.state.profitPolicy === 'none' ? '无需处理 (从修改成功当日起生效)' : '从本月1号开始按照新费率计算'}</span>`)}
     </div>
+    ${!isOpen ? '<div class="change-section-caption">签约费率</div>' : ''}
     ${isOpen ? ordered.map(name => name === 'D+1结算' ? d1FeeSection : feeDetail(name, D1.productFee(name))).join('') : d1FeeSection}`;
   let footer = '';
-  if (rejected) footer = `<div class="std-approve-foot"><button class="std-foot-btn pass" style="flex:1" data-action="resubmit" data-kind="${kind}">修改并重新提交</button></div>`;
+  if (rejected && !isOpen) footer = `<div class="std-approve-foot change-detail-foot"><button class="std-foot-btn reject" data-go="mobile-workorders">返回</button><button class="std-foot-btn pass" data-action="resubmit-change" data-kind="change">提交</button></div>`;
+  else if (rejected) footer = `<div class="std-approve-foot"><button class="std-foot-btn pass" style="flex:1" data-action="resubmit" data-kind="${kind}">修改并重新提交</button></div>`;
   else if (passed) footer = `<div class="std-approve-foot"><button class="std-foot-btn pass" style="flex:1" data-action="go-sign" data-kind="${kind}">前往 CSP 签约</button></div>`;
   else footer = `<div class="std-approve-foot"><button class="std-foot-btn reject" style="flex:1" data-action="reject-approval" data-kind="${kind}">驳回</button><button class="std-foot-btn pass" style="flex:1" data-action="approve" data-kind="${kind}">通过</button></div>`;
   return D1.phone(D1.ORG, body, footer, 'mobile-workorders');
@@ -226,6 +299,7 @@ D1.mobileRenderers = {
   'mobile-entry': D1.renderMobileEntry,
   'mobile-open': () => D1.renderMobileForm('open'),
   'mobile-open-approval': () => D1.renderMobileApproval('open'),
+  'mobile-change-entry': D1.renderMobileChangeEntry,
   'mobile-change': () => D1.renderMobileForm('change'),
   'mobile-change-approval': () => D1.renderMobileApproval('change'),
   'mobile-workorders': D1.renderMobileWorkorders

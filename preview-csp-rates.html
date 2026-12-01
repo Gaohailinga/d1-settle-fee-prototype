@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CSP 机构费率展示｜1:1 高仿真预览</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    body.standalone-preview{background:#f2f4f7}
+    body.standalone-preview .prototype-stage{padding:0}
+    .preview-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px;background:#fff;border-bottom:1px solid #e6ebf1;font-size:12px;color:#5c6b82}
+    .preview-bar strong{color:#1f2d3d;font-size:13px}
+    .preview-bar a{color:#2894cc;text-decoration:none}
+    .preview-bar .preview-links{display:flex;gap:14px}
+  </style>
+</head>
+<body class="standalone-preview">
+  <div class="preview-bar">
+    <strong>CSP 机构费率展示（本机构管理）· 按真实系统截图 1:1 复刻</strong>
+    <div class="preview-links">
+      <a href="preview-omp-rates.html">查看 OMP 机构费率页 →</a>
+      <a href="index.html#csp-rates">返回完整原型</a>
+    </div>
+  </div>
+  <main id="app" class="prototype-stage"></main>
+  <div id="demo-switcher" hidden>
+    <button id="demo-toggle" type="button" aria-expanded="false">演示页面</button>
+    <div id="demo-panel" hidden>
+      <nav id="prototype-nav"></nav>
+      <button id="reset-demo" type="button">重置演示</button>
+    </div>
+  </div>
+  <div id="modal-root"></div>
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+  <script src="js/data.js"></script>
+  <script src="js/mobile.js"></script>
+  <script src="js/desktop.js"></script>
+  <script src="js/fee-pages.js"></script>
+  <script src="js/app.js"></script>
+  <script>D1.go('csp-rates');</script>
+</body>
+</html>
