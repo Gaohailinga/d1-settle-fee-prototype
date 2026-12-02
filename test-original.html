@@ -43,7 +43,7 @@ frame.addEventListener('load', () => {
       // 2 权限联动
       setVal('input[data-open-rate-method="笔笔收"][data-open-rate-key="percentage"]', '0.30');
       const m = d.querySelector('.std-product-hint')?.textContent || '';
-      ok('勾选页小字提示出现', m.includes('该机构未开通D1，本次开通将同时开通D1结算'));
+      ok('勾选页小字提示出现', m.includes('该机构未开通D1结算，本次产品开通将同时开通D1结算'));
       click('[data-action="submit-fee"][data-kind="open"]');
       await wait(400);
       ok('未开通D1不再弹窗', !d.querySelector('.modal-backdrop'));

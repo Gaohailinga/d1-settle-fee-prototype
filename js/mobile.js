@@ -171,7 +171,7 @@ D1.renderMobileForm = function (kind) {
     const checked = D1.state.products.includes(name);
     /* D1 未开通不再弹窗：勾选 D1结算收费 后在产品下方小字提示，签约完成后同时勾选 D1 与 D1结算收费 权限 */
     const hint = name === 'D+1收费' && checked && !D1.state.orgD1Enabled
-      ? '<span class="std-product-hint">该机构未开通D1，本次开通将同时开通D1结算</span>' : '';
+      ? '<span class="std-product-hint">该机构未开通D1结算，本次产品开通将同时开通D1结算</span>' : '';
     return `<div class="std-product-cell"><label class="std-product ${checked ? 'selected' : ''}"><input type="checkbox" data-product="${name}" ${checked ? 'checked' : ''}><span class="std-check"></span><span>${D1.productDisplayName(name)}</span></label>${hint}</div>`;
   };
   const productSection = `${D1.band('本次可申请开通产品', isOpen ? `已选 ${D1.state.products.length} 项` : '')}
