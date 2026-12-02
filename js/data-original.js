@@ -13,6 +13,7 @@ D1.state = {
   effective: { settleTime: '次自然日结算', chargeType: '笔笔收', rateType: '百分比', rate: '0.38', min: '0', max: '0', material: false },
   changeEditing: false,
   profitPolicy: 'none',
+  settlementPermission: { d1: true, d1Fee: false },
   openApproval: '待负责人审批',
   changeApproval: '待负责人审批',
   signType: 'open',
@@ -46,6 +47,7 @@ D1.routes = [
   ]},
   { group: 'OMP 运营管理平台', system: '运营与运维', items: [
     ['omp-list', '机构签约管理', 'order'],
+    ['omp-permission', 'D1子权限配置', 'org'],
     ['omp-rate', '机构权限与费率', 'rate'],
     ['omp-history', '机构历史记录', 'order'],
     ['omp-archive', '档案管理-协议归档', 'archive'],
@@ -66,6 +68,7 @@ D1.meta = {
   'csp-agreement': { title: '协议签约确认', context: 'CSP · 消息中心 · 独立电子签约页', notes: ['沿用原独立签约页版式，展示本次 D+1 待签协议和变更后费率。', '费率信息变更签约前提示下级机构与商户费率不会自动更新。', '点击立即签约弹出确认弹窗，签约成功后进入完成页。'], callout: '签约成功才允许进入自动配置环节。', demos: [['按产品开通流程签约', 'demo-sign-open'], ['按费率变更流程签约', 'demo-sign-change']] },
   'csp-complete': { title: '签约完成', context: 'CSP · 协议签约 · 签约完成结果页', notes: ['明确展示签约完成、D+1 产品费率摘要和已签协议。', '支持查看、下载本次协议，并可继续查看自动配置结果。', '签约完成与配置成功分开表达，配置失败不得回写为签约失败。'], callout: '完成页产品权限与费率分开展示，费率类型不含不收费。', demos: [['查看工单配置结果', 'go-omp-order'], ['进入已签协议归档', 'go-csp-archive']] },
   'csp-archive': { title: '已签协议归档', context: 'CSP · 我的信息 · 服务协议', notes: ['D+1 结算产品补充协议归入补充协议分组。', '保留分组折叠、单份查看下载、批量选择与批量下载交互。', '全选仅选择当前已展开且可见的协议；取消后退出批量选择状态。'], callout: '协议文件与签署时间为演示数据，正式内容以签约系统返回为准。', demos: [['进入批量下载', 'demo-archive-batch'], ['折叠补充协议分组', 'demo-archive-collapse']] },
+  'omp-permission': { title: 'D1子权限配置', context: 'OMP · 合作机构管理 · 编辑机构 · 结算', notes: ['结算产品权限中新增 D1 的子权限「D1结算手续费」。', '勾选 D1 时展示子权限；取消 D1 时立即隐藏并清除子权限勾选。', '重新勾选 D1 后子权限默认不勾选，保存时仅提交当前可见且已勾选的权限。'], callout: 'D1 为父权限，D1结算手续费为子权限；子权限不能脱离父权限单独生效。', demos: [] },
   'omp-rate': { title: '机构权限与费率', context: 'OMP · 合作机构管理 · 机构详情 · 费率信息', notes: ['在机构费率信息中展示 D+1 产品权限、签约主体、收费方式和完整签约费率。', '产品权限状态与是否收费分列展示，不得通过费率字段推导产品是否开通。', '历史记录保留每次生效配置，切换收费方式或费率类型时新增记录并作废旧记录。'], callout: '机构签约费率、机构成本、商户实际费率分别存储；此页不直接修改商户费率。', demos: [['查看历史配置记录', 'demo-rate-history'], ['恢复百分比收费展示', 'demo-omp-percent']] },
   'omp-order': { title: '工单配置结果', context: 'OMP · 签约管理 · 工单详情', notes: ['工单主状态与自动配置子状态分开显示，签约完成后主状态为已完成。', '产品权限、签约费率、机构成本和协议归档分别保存配置结果。', '部分失败时保留成功项，失败项展示原因并提供幂等重试入口。'], callout: '机构成本入口尚未确认，原型仅展示自动配置结果，不新增成本维护入口。', demos: [['模拟机构成本配置失败', 'demo-config-fail'], ['重试失败配置项', 'demo-config-retry']] },
   'csp-esign': { title: '封装层签约页', context: '天阙封装签约页（新标签页）', notes: ['演示天阙封装层签约窗口：机构管理员在此完成电子签署。', '「完成签署」模拟封装层签约成功回执；「模拟签约失败」模拟签约失败后由原签约页重新获取新链接。'], callout: '原签约页保持「确认已完成签约」弹窗，由该窗口的签署结果驱动状态流转。', demos: [] },

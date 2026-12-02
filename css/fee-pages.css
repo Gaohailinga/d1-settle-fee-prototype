@@ -85,3 +85,57 @@
 .csp-side-item.active>svg{opacity:1}
 .csp-rate-section>header button{display:inline-flex;align-items:center;gap:5px}
 .csp-rate-section>header button svg{opacity:.75}
+
+/* OMP 合作机构管理：机构编辑浮层与 D1 子权限 */
+.org-permission-scene{position:relative;min-height:760px;background:#e7eaee;overflow:hidden}
+.org-list-underlay{position:absolute;inset:0;padding:20px 26px;background:#f5f6f8;color:#777;font-size:12px}
+.org-list-filter{display:flex;align-items:center;gap:20px;padding:18px;background:#fff}
+.org-list-filter span{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.org-list-filter i{display:block;width:160px;height:30px;border:1px solid #e2e5e9;background:#fff}
+.org-list-filter button{padding:6px 18px;border:0;border-radius:3px;background:#1890d3;color:#fff}
+.org-list-underlay table{width:100%;margin-top:16px;border-collapse:collapse;background:#fff}
+.org-list-underlay th,.org-list-underlay td{padding:12px 14px;border-bottom:1px solid #eceff2;text-align:left;white-space:nowrap}
+.org-list-underlay th{background:#fafafa;font-weight:500}
+.org-permission-mask{position:absolute;inset:0;background:rgba(22,29,38,.36)}
+.org-permission-editor{position:relative;z-index:2;width:calc(100% - 54px);max-width:1060px;min-width:720px;min-height:760px;margin:0 auto;background:#fff;box-shadow:0 0 18px rgba(26,36,48,.16);display:flex;flex-direction:column}
+.org-permission-editor-scroll{flex:1;padding:20px 48px 28px}
+.org-permission-top-fields{padding:0 0 22px 106px}
+.org-permission-field{display:flex;align-items:center;min-height:44px;font-size:12px;color:#333}
+.org-permission-field>span{width:190px;flex:0 0 190px;text-align:right;white-space:nowrap}
+.org-permission-field select{width:218px;height:30px;padding:0 26px 0 11px;border:1px solid #e1e5e9;border-radius:3px;background:#fff;color:#666;outline:none;font-size:12px;appearance:auto}
+.org-permission-field.wide{display:inline-flex;width:49%;min-width:360px;padding-right:22px}
+.org-permission-field.wide>span{width:150px;flex-basis:150px}
+.org-permission-field.wide select{flex:1;min-width:0}
+.org-permission-section>h2{margin:0 0 14px;font-size:14px;line-height:22px;font-weight:600;color:#222}
+.org-permission-card{padding:20px 20px 22px;background:#fff;box-shadow:0 1px 9px rgba(26,43,60,.07)}
+.org-permission-row{display:flex;align-items:flex-start;min-height:48px;font-size:12px;color:#333}
+.org-permission-row>label{width:112px;flex:0 0 112px;padding-top:7px;text-align:right;white-space:nowrap}
+.org-start-amount{align-items:center;min-height:54px}
+.org-start-amount>label{padding-top:0}
+.org-start-amount input{width:330px;height:30px;padding:0 11px;border:1px solid #dfe4e9;border-radius:3px;color:#666;outline:none;font-size:12px}
+.org-start-amount>span{margin-left:9px;color:#666}
+.org-permission-options{display:flex;align-items:center;flex-wrap:wrap;gap:0;min-height:30px;padding-top:1px}
+.org-permission-check{position:relative;display:inline-flex;align-items:center;gap:7px;margin:0 32px 8px 0;color:#444;font-size:12px;line-height:20px;white-space:nowrap;cursor:pointer;user-select:none}
+.org-permission-check input{position:absolute;z-index:2;left:0;top:3px;width:14px;height:14px;margin:0;opacity:0;cursor:pointer}
+.org-checkmark{position:relative;display:inline-block;width:14px;height:14px;flex:0 0 14px;border:1px solid #c9d0d8;border-radius:2px;background:#fff;box-sizing:border-box;pointer-events:none}
+.org-permission-check input:checked+.org-checkmark{border-color:#269be3;background:#269be3}
+.org-permission-check input:checked+.org-checkmark::after{content:"";position:absolute;left:3px;top:1px;width:4px;height:7px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.org-permission-check input:focus-visible+.org-checkmark{outline:2px solid rgba(38,155,227,.3);outline-offset:2px}
+.d1-permission-cluster{display:inline-flex;align-items:center;margin-right:0}
+.d1-permission-cluster .d1-parent-check{margin-right:20px}
+.d1-permission-cluster .d1-fee-check{margin-right:28px;padding-left:0;color:#333}
+.org-sub-permissions{display:block;padding-left:112px}
+.org-sub-permissions .org-permission-options{padding-left:0}
+.org-sub-permissions p{margin:0 0 12px;color:#ef6666;font-size:11px;letter-spacing:.2px}
+.org-withdraw-permissions{padding-top:6px}
+.org-withdraw-permissions .org-permission-check{margin-right:24px}
+.org-other-functions{margin-top:22px}
+.org-other-functions .org-permission-row{min-height:44px}
+.org-other-functions .org-permission-options{gap:0}
+.org-other-functions .org-permission-check{min-width:126px}
+.org-permission-footer{display:flex;align-items:center;justify-content:center;gap:18px;padding:15px 20px;border-top:1px solid #edf0f3;background:#fff}
+.org-btn{min-width:82px;height:32px;padding:0 20px;border-radius:3px;font-size:12px;cursor:pointer}
+.org-btn-cancel{border:1px solid #d8dee5;background:#fff;color:#555}
+.org-btn-save{border:1px solid #1595d4;background:#1595d4;color:#fff}
+.org-btn-save:hover{background:#0786c5}
+@media(max-width:1250px){.org-permission-editor-scroll{padding-right:28px;padding-left:28px}.org-permission-top-fields{padding-left:30px}.org-permission-check{margin-right:20px}.org-permission-field.wide{min-width:330px}.org-start-amount input{width:280px}}

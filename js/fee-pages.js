@@ -157,8 +157,58 @@ D1.renderOmpRate = function () {
   return D1.ompShell('合作机构管理', content);
 };
 
+D1.permissionCheck = function (label, checked = false, key = '', extraClass = '') {
+  return `<label class="org-permission-check ${extraClass}"><input type="checkbox" ${checked ? 'checked' : ''} ${key ? `data-settlement-permission="${key}"` : ''}><span class="org-checkmark" aria-hidden="true"></span><span>${label}</span></label>`;
+};
+
+D1.orgPermissionSelect = function (label, value, wide = false) {
+  return `<label class="org-permission-field ${wide ? 'wide' : ''}"><span>${label}：</span><select><option>${value}</option></select></label>`;
+};
+
+D1.renderOmpPermission = function () {
+  const permission = D1.state.settlementPermission || (D1.state.settlementPermission = { d1: true, d1Fee: false });
+  const underlay = `<div class="org-list-underlay"><div class="org-list-filter"><span>机构名称：<i></i></span><span>机构号：<i></i></span><button>查 询</button></div><table><thead><tr><th>机构名称</th><th>机构号</th><th>机构类型</th><th>联系人</th><th>操作</th></tr></thead><tbody><tr><td>测试机构A</td><td>99751919</td><td>普通机构</td><td>测试人员</td><td>编辑　费率　删除</td></tr><tr><td>sxf代理商</td><td>10000011</td><td>科技公司</td><td>管理员</td><td>编辑　费率　删除</td></tr><tr><td>科技公司服务商</td><td>10000012</td><td>服务商</td><td>管理员</td><td>编辑　费率　删除</td></tr></tbody></table></div>`;
+  const content = `<div class="org-permission-scene">${underlay}<div class="org-permission-mask"></div>
+    <section class="org-permission-editor" aria-label="编辑机构结算权限">
+      <div class="org-permission-editor-scroll">
+        <div class="org-permission-top-fields">
+          ${D1.orgPermissionSelect('是否允许划拨', '否')}
+          ${D1.orgPermissionSelect('对账文件生成规则', '不生成对账文件', true)}
+          ${D1.orgPermissionSelect('支持对账文件类型', '', true)}
+          ${D1.orgPermissionSelect('结算异常商户短信触发规则', '不触发短信')}
+          ${D1.orgPermissionSelect('允许增值产品费率低于机构费率', '不允许')}
+        </div>
+        <section class="org-permission-section"><h2>结算</h2><div class="org-permission-card">
+          <div class="org-permission-row org-start-amount"><label>结算起始金额：</label><input value="0.05"><span>元</span></div>
+          <div class="org-permission-row org-product-permissions"><label>结算产品权限：</label><div class="org-permission-options">
+            ${D1.permissionCheck('TN', true)}
+            <span class="d1-permission-cluster">${D1.permissionCheck('D1', permission.d1, 'd1', 'd1-parent-check')}${permission.d1 ? D1.permissionCheck('D1结算手续费', permission.d1Fee, 'd1Fee', 'd1-fee-check') : ''}</span>
+            ${D1.permissionCheck('D0自动定时到账')}
+            ${D1.permissionCheck('Em（关闭自动结算）', true)}
+          </div></div>
+          <div class="org-permission-row org-sub-permissions"><div class="org-permission-options">
+            ${D1.permissionCheck('定时清算', true)}${D1.permissionCheck('分时结算', true)}${D1.permissionCheck('自定义附言', true)}
+          </div><p>Em、定时清算、分时结算：仅控制接口请求权限</p></div>
+          <div class="org-permission-row org-withdraw-permissions"><label>提现产品权限：</label><div class="org-permission-options">
+            ${D1.permissionCheck('全部余额次日到账', true)}${D1.permissionCheck('D0快速到账', true)}${D1.permissionCheck('当日自动到账', true)}${D1.permissionCheck('历史余额实时到账', true)}${D1.permissionCheck('会生活提现权限', true)}
+          </div></div>
+        </div></section>
+        <section class="org-permission-section org-other-functions"><h2>其他功能</h2><div class="org-permission-card">
+          <div class="org-permission-row"><label>银行自收单进件：</label><div class="org-permission-options">${D1.permissionCheck('泸州银行', true)}${D1.permissionCheck('平安银行')}</div></div>
+          <div class="org-permission-row"><label>外卡产品权限：</label><div class="org-permission-options">${D1.permissionCheck('VISA')}${D1.permissionCheck('运通')}${D1.permissionCheck('万事达')}${D1.permissionCheck('JCB')}</div></div>
+          <div class="org-permission-row"><label>订购系统代金券：</label><div class="org-permission-options">${D1.permissionCheck('开通', true)}</div></div>
+          <div class="org-permission-row"><label>营销券权限：</label><div class="org-permission-options">${D1.permissionCheck('机构出资券', true)}${D1.permissionCheck('商户出资券', true)}</div></div>
+        </div></section>
+      </div>
+      <footer class="org-permission-footer"><button class="org-btn org-btn-cancel" data-go="omp-rate">取 消</button><button class="org-btn org-btn-save" data-action="save-settlement-permission">保 存</button></footer>
+    </section>
+  </div>`;
+  return D1.ompShell('合作机构管理', content);
+};
+
 D1.desktopRenderers['csp-rates'] = D1.renderCspRates;
 D1.desktopRenderers['omp-rate'] = D1.renderOmpRate;
+D1.desktopRenderers['omp-permission'] = D1.renderOmpPermission;
 
 document.addEventListener('click', event => {
   const el = event.target.closest('[data-action]');

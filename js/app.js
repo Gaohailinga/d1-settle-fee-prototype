@@ -232,6 +232,11 @@ D1.handleAction = function (action, el) {
     'standard-product': () => D1.toast('该入口为原系统既有功能，本次仅演示 D+1 结算流程'),
     'omp-detail': D1.ompDetail,
     'omp-query': () => D1.toast('查询条件已应用'),
+    'save-settlement-permission': () => {
+      const permission = D1.state.settlementPermission;
+      if (!permission.d1) permission.d1Fee = false;
+      D1.toast(`保存成功：D1${permission.d1 ? '已勾选' : '未勾选'}${permission.d1 ? `，D1结算手续费${permission.d1Fee ? '已勾选' : '未勾选'}` : ''}`);
+    },
     'omp-reset': () => {
       const filters = document.querySelector('.omp-filter-grid');
       if (!filters) return;
@@ -313,6 +318,16 @@ document.addEventListener('click', event => {
 
 document.addEventListener('change', event => {
   const el = event.target;
+  if (el.matches('[data-settlement-permission]')) {
+    const permission = D1.state.settlementPermission;
+    const key = el.dataset.settlementPermission;
+    permission[key] = el.checked;
+    if (key === 'd1') {
+      if (!el.checked) permission.d1Fee = false;
+      D1.render();
+    }
+    return;
+  }
   if (el.matches('[data-product]')) {
     const name = el.dataset.product;
     D1.state.products = el.checked ? [...new Set([...D1.state.products, name])] : D1.state.products.filter(n => n !== name);
@@ -366,6 +381,7 @@ document.getElementById('reset-demo').addEventListener('click', () => {
     open: { chargeType: '不收费', rateType: '', rate: '0', min: '0', max: '0', material: false },
     change: { settleTime: '次自然日结算', chargeType: '笔笔收', rateType: '百分比', rate: '0.35', min: '0', max: '0', material: false },
     profitPolicy: 'month1',
+    settlementPermission: { d1: true, d1Fee: false },
     openApproval: '待负责人审批', changeApproval: '待负责人审批', signType: 'open', signed: false,
     archiveMode: false, archiveSelected: [], archiveCollapsed: {}, configFailed: false, redlineFor: '', redlineKind: '', rejectReason: '', route
   });
