@@ -268,7 +268,8 @@ D1.renderOmpList = function () {
 };
 
 D1.ompDetail = function () {
-  const names = D1.openProducts();
+  /* 详情须用签约产品 key（D+1结算）而非勾选 key（D+1收费），否则 signProductSections 匹配不到 D1 费率区 */
+  const names = D1.signProducts();
   const sections = D1.signProductSections(names, 'open');
   D1.modal('产品开通详情', `<div class="omp-detail-head"><div>机构名称：${D1.ORG}</div><div>机构ID：99751919</div><div>合作经理：若竹</div></div>
     <div class="omp-detail-sub">申请类型：产品开通</div>
