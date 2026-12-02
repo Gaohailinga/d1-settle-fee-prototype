@@ -134,10 +134,11 @@ D1.signProductSections = function (names = D1.signProducts(), kind = D1.state.si
 D1.openAgreementNames = function (names = D1.openProducts()) {
   return names.map(D1.agreementName);
 };
+D1.displayProducts = function (names) { return names.map(D1.productDisplayName).join('、'); };
 D1.renderCspMessage = function () {
   const isChange = D1.state.signType === 'change';
   const names = D1.signProducts();
-  const product = names.join('、');
+  const product = D1.displayProducts(names);
   const content = `<div class="desktop-page-title csp-message-title"><h2>消息详情</h2><button class="button button-secondary" data-go="mobile-workorders">返回</button></div>
     <section class="csp-message-body"><h3>${isChange ? '费率信息变更待签署协议' : `${product}产品开通待签署协议`}</h3><time>2026-11-23 11:09:15</time>
       <p>您的${isChange ? 'D1结算收费费率信息变更' : `${product}产品开通`}申请已通过，请签署协议 <button class="link" data-go="csp-agreement">点击查看</button></p>

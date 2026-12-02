@@ -153,7 +153,7 @@ D1.currentFee = function () { return D1.state.signType === 'change' ? D1.state.c
 /* 多选产品：按原 006-010 顺序展示，D1结算收费为新增项排在最后；D1 沿用 open 状态 */
 D1.PRODUCTS = ['外卡', '翼支付', '白条分期', '订单支付', '智慧营销', '分账', '银行账户', 'D+1收费'];
 /* 展示名称与内部标识解耦：全部页面统一展示为「D1结算收费」 */
-D1.PRODUCT_LABELS = { 'D+1收费': 'D1结算收费' };
+D1.PRODUCT_LABELS = { 'D+1收费': 'D1结算收费', 'D+1结算': 'D1结算收费' };
 D1.productDisplayName = function (name) { return D1.PRODUCT_LABELS[name] || name; };
 
 /* 各产品开通字段与默认值：完全复原标准产品开通原图（006-010）
