@@ -34,10 +34,12 @@ D1.openProducts = function () {
   return D1.PRODUCTS.filter(name => D1.state.products.includes(name));
 };
 D1.signProducts = function () {
-  return D1.state.signType === 'change' ? ['D+1结算'] : D1.openProducts();
+  /* 开通/签约/OMP 工单统一以「D+1结算」为费率产品 key，与填写页勾选的「D+1收费」对应同一产品 */
+  if (D1.state.signType === 'change') return ['D+1结算'];
+  return D1.openProducts().map(name => name === 'D+1收费' ? 'D+1结算' : name);
 };
 D1.agreementName = function (name) {
-  return { 'D+1结算': '补充协议-D+1结算', '外卡': '国际银行卡收单服务协议', '翼支付': '补充协议-翼支付', '白条分期': '补充协议-京东白条', '订单支付': '补充协议-订单支付', '智慧营销': '补充协议-智慧营销', '分账': '补充协议-分账', '银行账户': '银行账户服务协议' }[name] || `${name}服务协议`;
+  return { 'D+1结算': 'D1结算收费产品补充协议', '外卡': '国际银行卡收单服务协议', '翼支付': '补充协议-翼支付', '白条分期': '补充协议-京东白条', '订单支付': '补充协议-订单支付', '智慧营销': '补充协议-智慧营销', '分账': '补充协议-分账', '银行账户': '银行账户服务协议' }[name] || `${name}服务协议`;
 };
 D1.rawValue = value => `${D1.escape(D1.formatFeeNumber(value))}`;
 D1.pct = value => `${D1.escape(D1.formatFeeNumber(value))}%`;
@@ -47,7 +49,7 @@ D1.signTable = function (headers, rows, extraClass = '', colWidths = null) {
   const colgroup = colWidths ? `<colgroup>${colWidths.map(w => `<col style="width:${w}%">`).join('')}</colgroup>` : '';
   return `<table class="csp-sign-table ${extraClass}"${colWidths ? ' style="table-layout:fixed"' : ''}>${colgroup}<thead><tr>${headers.map(headCell).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(cell).join('')}</tr>`).join('')}</tbody></table>`;
 };
-/* D+1 完整费率组：独立签约页与《D+1结算产品补充协议》共用同一填充口径。
+/* D+1 完整费率组：独立签约页与《D1结算收费产品补充协议》共用同一填充口径。
    不收费时费率类型/费率值/保底/封顶以「/」占位并注明不收费；保底/封顶仅百分比适用，未配置或为 0 时填「/」。 */
 D1.d1FeeGroupTable = function (fee) {
   const headers = ['结算时间', '收费方式', '费率类型', '费率值', '保底（元）', '封顶（元）'];
@@ -65,7 +67,7 @@ D1.productSignSection = function (name, kind = D1.state.signType) {
   const fee = name === 'D+1结算' ? (kind === 'change' ? D1.state.change : D1.state.open) : D1.productFee(name);
   const section = (label, tables, tags = '') => `<div class="csp-sign-block-item" data-sign-product="${name}" ${tags}><div class="csp-sign-label">${label}</div>${tables}</div>`;
   if (name === 'D+1结算') {
-    return section('D+1结算产品', D1.d1FeeGroupTable(fee));
+    return section('D1结算收费产品', D1.d1FeeGroupTable(fee));
   }
   if (name === '外卡') {
     const schema = D1.PRODUCT_SCHEMA['外卡'];
@@ -138,7 +140,7 @@ D1.renderCspMessage = function () {
   const product = names.join('、');
   const content = `<div class="desktop-page-title csp-message-title"><h2>消息详情</h2><button class="button button-secondary" data-go="mobile-workorders">返回</button></div>
     <section class="csp-message-body"><h3>${isChange ? '费率信息变更待签署协议' : `${product}产品开通待签署协议`}</h3><time>2026-11-23 11:09:15</time>
-      <p>您的${isChange ? 'D+1结算手续费费率信息变更' : `${product}产品开通`}申请已通过，请签署协议 <button class="link" data-go="csp-agreement">点击查看</button></p>
+      <p>您的${isChange ? 'D1结算收费费率信息变更' : `${product}产品开通`}申请已通过，请签署协议 <button class="link" data-go="csp-agreement">点击查看</button></p>
       <p>下级机构${product}产品费率默认与一级机构一致，如有需要，请您及时修改下级机构的${product}产品费率。</p></section>`;
   return D1.cspShell('system', content);
 };
@@ -146,7 +148,7 @@ D1.renderCspMessage = function () {
 D1.renderCspSign = function () {
   const isChange = D1.state.signType === 'change';
   const names = D1.signProducts();
-  const agreements = isChange ? ['补充协议-D+1结算'] : D1.openAgreementNames(names);
+  const agreements = isChange ? ['D1结算收费产品补充协议'] : D1.openAgreementNames(names);
   const agreementText = agreements.map(name => `<a class="csp-agreement-link" data-action="view-agreement" data-name="${name}">《${name}》</a>`).join('');
   const sections = D1.signProductSections(names);
   const content = `<div class="sign-page-title">签署协议——线上电子签约，完成后可下载电子协议，快速方便</div>
@@ -161,14 +163,14 @@ D1.renderCspComplete = function () {
   const isChange = D1.state.signType === 'change';
   const names = D1.signProducts();
   const product = names.join('、');
-  const content = `<div class="sign-success"><div class="success-check">✓</div><h2>签约完成</h2><p>${product}产品${isChange ? '费率变更' : '开通'}协议已完成电子签署，系统将自动配置产品权限与签约费率</p><div class="result-strip"><span>签约主体：<strong>生产测试代理商111</strong></span><span>${isChange ? '变更产品' : '开通产品'}：<strong>${product}</strong></span><span>完成时间：<strong>2026-11-23 11:18</strong></span></div><div class="csp-sign-footer center"><button class="button button-primary" data-action="view-agreement" data-name="D+1结算产品补充协议">查看协议</button><button class="button button-primary" data-go="omp-order">查看配置结果</button></div></div>`;
+  const content = `<div class="sign-success"><div class="success-check">✓</div><h2>签约完成</h2><p>${product}产品${isChange ? '费率变更' : '开通'}协议已完成电子签署，系统将自动配置产品权限与签约费率</p><div class="result-strip"><span>签约主体：<strong>生产测试代理商111</strong></span><span>${isChange ? '变更产品' : '开通产品'}：<strong>${product}</strong></span><span>完成时间：<strong>2026-11-23 11:18</strong></span></div><div class="csp-sign-footer center"><button class="button button-primary" data-action="view-agreement" data-name="D1结算收费产品补充协议">查看协议</button><button class="button button-primary" data-go="omp-order">查看配置结果</button></div></div>`;
   return D1.cspShell('complete', content);
 };
 
 D1.renderCspArchive = function () {
   const selectable = D1.state.archiveMode;
-  const baseSupplement = ['分账结算业务补充协议', 'T+0即时到账业务补充协议', '线上订单对账补充协议', 'D+1结算产品补充协议'];
-  const selectedAgreements = D1.openAgreementNames(D1.signProducts()).filter(n => !baseSupplement.includes(n) && n !== '补充协议-D+1结算');
+  const baseSupplement = ['分账结算业务补充协议', 'T+0即时到账业务补充协议', '线上订单对账补充协议', 'D1结算收费产品补充协议'];
+  const selectedAgreements = D1.openAgreementNames(D1.signProducts()).filter(n => !baseSupplement.includes(n) && n !== 'D1结算收费产品补充协议');
   const groups = [
     ['基础类协议', ['收单机构基础合作服务协议', '商户入网基础服务协议']],
     ['补充协议', [...baseSupplement, ...selectedAgreements]],
@@ -229,7 +231,7 @@ D1.renderOmpRate = function () {
   const rows = [];
   names.forEach(name => {
     if (name === 'D+1结算') {
-      rows.push(`<tr><td><strong>D+1结算手续费</strong><br><small style="color:#96a1af">次自然日结算</small></td><td><div class="permission-cell"><span class="permission-icon">✓</span><span class="status-pill status-success">已开通</span></div></td><td>${fee.chargeType}</td><td>${fee.rateType || '—'}</td><td><strong style="color:#246bfe">${D1.feeText(fee)}</strong></td><td>${['笔笔收', '节假日收'].includes(fee.chargeType) ? fee.min || '未配置' : '—'}</td><td>${['笔笔收', '节假日收'].includes(fee.chargeType) ? fee.max || '未配置' : '—'}</td><td>2026-11-23 11:20</td><td><button class="link" data-action="rate-history">查看历史</button></td></tr>`);
+      rows.push(`<tr><td><strong>D1结算收费</strong><br><small style="color:#96a1af">次自然日结算</small></td><td><div class="permission-cell"><span class="permission-icon">✓</span><span class="status-pill status-success">已开通</span></div></td><td>${fee.chargeType}</td><td>${fee.rateType || '—'}</td><td><strong style="color:#246bfe">${D1.feeText(fee)}</strong></td><td>${['笔笔收', '节假日收'].includes(fee.chargeType) ? fee.min || '未配置' : '—'}</td><td>${['笔笔收', '节假日收'].includes(fee.chargeType) ? fee.max || '未配置' : '—'}</td><td>2026-11-23 11:20</td><td><button class="link" data-action="rate-history">查看历史</button></td></tr>`);
       return;
     }
     const schema = D1.PRODUCT_SCHEMA[name];
@@ -255,12 +257,12 @@ D1.renderOmpOrder = function () {
   const names = D1.signProducts();
   const sections = D1.signProductSections(names);
   const configs = names.flatMap(name => {
-    const label = name === 'D+1结算' ? 'D+1' : name;
+    const label = name === 'D+1结算' ? 'D1结算收费' : name;
     const summary = name === 'D+1结算' ? `${fee.chargeType} · ${fee.rateType || '—'} · ${D1.feeText(fee)}` : '已按本次签约费率配置';
     return [[`${label} 产品权限`, '已开通', false], [`${label} 签约费率`, summary, false]];
   });
   configs.push(['机构成本', failed ? '配置服务暂不可用，请重试' : '按已确认成本配置完成', failed]);
-  configs.push(['协议归档', isChange ? 'D+1结算产品补充协议' : D1.openAgreementNames(names).join('、'), false]);
+  configs.push(['协议归档', isChange ? 'D1结算收费产品补充协议' : D1.openAgreementNames(names).join('、'), false]);
   const content = `<div class="desktop-breadcrumb">机构签约管理 <span>›</span> <strong>产品开通详情</strong></div><section class="desktop-card"><div class="omp-detail-head"><div>机构名称：${D1.ORG}</div><div>机构ID：99751919</div><div>合作经理：若竹</div></div><div class="omp-detail-sub">申请类型：${isChange ? '费率信息变更' : '产品开通'} · 本次${isChange ? '变更' : '开通'}：${names.join('、')} · <span class="${failed ? 'text-danger' : 'text-success'}">${failed ? '部分配置失败' : '工单已完成'}</span></div><div class="omp-sign-data">${sections}</div></section>
     <section class="desktop-card"><div class="desktop-card-title"><h3>自动配置明细</h3><button class="button button-secondary" data-action="refresh-config">重新查询</button></div><div class="config-list">${configs.map(c => `<div class="config-row ${c[2] ? 'failed' : ''}"><span class="config-status-icon">${c[2] ? '!' : '✓'}</span><div class="config-row-content"><strong>${c[0]}</strong><p>${c[1]}</p></div>${c[2] ? '<button class="button button-primary" data-action="retry-config">重试</button>' : '<span class="status-pill status-success">配置成功</span>'}<time class="config-time">2026-11-23 11:20</time></div>`).join('')}</div><div class="table-footnote">${D1.icon('info')}配置失败不改变签约事实；重试仅处理失败项，已成功配置不重复覆盖。</div></section>`;
   return D1.ompShell('机构签约管理', content);
