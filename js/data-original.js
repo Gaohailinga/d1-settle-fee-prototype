@@ -3,14 +3,19 @@ window.D1 = window.D1 || {};
 D1.reviewMode = document.body.classList.contains('review-mode');
 /* 结算时间为枚举字段，枚举值「次自然日结算」置灰不可选，下拉框置灰展示 */
 D1.SETTLE_TIME_OPTIONS = ['次自然日结算'];
+D1.createOpenRateMatrix = () => ({
+  '笔笔收': { percentage: '0', fixed: '0', min: '0', max: '0' },
+  '节假日收': { percentage: '0', fixed: '0', min: '0', max: '0' }
+});
 D1.state = {
   route: 'mobile-entry',
-  products: ['D+1结算'],
+  products: ['D+1收费'],
   productFees: {},
-  open: { settleTime: '次自然日结算', chargeType: '不收费', rateType: '', rate: '0', min: '0', max: '0', material: false },
-  change: { settleTime: '次自然日结算', chargeType: '笔笔收', rateType: '百分比', rate: '0.35', min: '0', max: '0', material: false },
+  open: { settleTime: '次自然日结算', chargeType: '笔笔收', rateTypes: [], rate: '0', fixedRate: '0', min: '0', max: '0', material: false, rateMatrix: D1.createOpenRateMatrix() },
+  change: { settleTime: '次自然日结算', chargeType: '笔笔收', rateTypes: ['百分比'], rate: '0.35', fixedRate: '0', min: '0', max: '0', material: false },
+  orgD1Enabled: false,
   /* effective 为当前机构 D+1 已生效配置（演示数据）；变更首屏只读展示，进入编辑时复制到 change */
-  effective: { settleTime: '次自然日结算', chargeType: '笔笔收', rateType: '百分比', rate: '0.38', min: '0', max: '0', material: false },
+  effective: { settleTime: '次自然日结算', chargeType: '笔笔收', rateTypes: ['百分比'], rate: '0.38', fixedRate: '0', min: '0', max: '0', material: false },
   changeEditing: false,
   profitPolicy: 'none',
   settlementPermission: { d1: true, d1Fee: false },
@@ -56,19 +61,19 @@ D1.routes = [
 ];
 
 D1.meta = {
-  'omp-list': { title: '机构签约管理', context: 'OMP · 机构管理 · 机构签约管理', notes: ['沿用原机构签约管理列表，新增 D+1 结算手续费相关工单。', '申请类型支持产品开通与费率信息变更，操作列提供详情与关闭。', '详情弹窗按原系统表格展示 D+1 收费方式、费率类型、费率值与保底封顶。'], callout: '列表仅展示工单与费率快照，权限与正式费率以机构详情为准。', demos: [['查看 D+1 工单配置结果', 'go-omp-order']] },
+  'omp-list': { title: '机构签约管理', context: 'OMP · 机构管理 · 机构签约管理', notes: ['沿用原机构签约管理列表，新增 D1结算收费手续费相关工单。', '申请类型支持产品开通与费率信息变更，操作列提供详情与关闭。', '详情弹窗按原系统表格展示 D1结算收费 收费方式、费率类型、费率值与保底封顶。'], callout: '列表仅展示工单与费率快照，权限与正式费率以机构详情为准。', demos: [['查看 D1结算收费 工单配置结果', 'go-omp-order']] },
   'mobile-entry': { title: '功能开通入口', context: '掌中宝 · 机构详情 · 功能开通', notes: ['入口仅保留产品开通类功能：产品开通、D0产品开通、推荐权限开通。', '费率信息变更不在功能开通入口内，从机构详情下的独立「信息变更」页进入，与工商信息变更、结算信息变更并列。', '点击「产品开通」进入产品开通填写；产品开通与费率变更在各自工单内完成，不在入口页直接修改生效配置。', '变更链路：信息变更入口 → 当前生效费率（只读）→ 变更费率（编辑）→ 负责人审批 → CSP 重新签约 → 新增生效记录并作废旧记录 → 协议归档。'], callout: '入口只负责导航；是否允许提交仍需在工单内校验未完结申请。', demos: [['进入信息变更入口', 'go-mobile-change-entry'], ['模拟未完结工单', 'demo-pending-order']] },
-  'mobile-change-entry': { title: '信息变更入口', context: '掌中宝 · 机构详情 · 信息变更', notes: ['机构详情下的独立「信息变更」页，与功能开通入口分离，含工商信息变更、结算信息变更、费率信息变更三项。', '工商信息变更、结算信息变更沿用原系统既有功能，本次不在改造范围。', '点击「费率信息变更」进入 D+1 结算费率变更：先只读展示当前生效费率，点击「变更费率」后进入编辑表单并预填当前生效配置。'], callout: '费率变更与产品开通入口分离；未完结工单校验仍在变更工单内触发。', demos: [['进入费率信息变更', 'go-mobile-change']] },
-  'mobile-open': { title: '产品开通填写', context: '掌中宝 · 功能开通 · 产品开通 · D+1 结算', notes: ['D+1 区块按需求文档 3.1.4 进件/修改链接 API 实现【结算费率】模块，其余产品字段与顺序完全复原标准产品开通。', '结算时间为枚举字段（下拉选项由枚举驱动），枚举值「次自然日结算」置灰不可选，下拉框保留置灰箭头、置灰展示；收费方式必填、默认不收费，下拉含不收费/笔笔收/节假日收。', '收费方式与费率类型常显，费率类型默认请选择；收费方式为不收费时费率类型非必填、不显示必填星号，笔笔收/节假日收时必填并显示星号；D+1结算费、保底值、封顶值在选择完费率类型后再展示，默认填充 0；费率字段名按类型调整为 D+1结算费（%）/ D+1结算费（元/笔）。', '值只填数值，不重复展示单位。', '提交校验：收费方式为笔笔收/节假日收时费率类型与费率值必传、费率值不可为 0、保底不高于封顶，不收费时费率类型非必填、可直接提交；费率低于代理成本提示「费率值低于成本，请核实后配置！」。', '费率低于红线时，点击提交弹出审批邮件截图上传弹窗；弹窗按完整费率字段名展示，右侧仅显示数值。'], callout: '触发方式：收费方式选「笔笔收」，费率类型选「百分比」，费率值填 0.22 后点击提交；也可点击下方演示按钮直接打开弹窗。0.10 会先触发低于代理成本校验。', demos: [['填入百分比费率', 'demo-percent'], ['切换为固定值', 'demo-fixed'], ['默认不收费', 'demo-no-charge'], ['模拟低于代理成本', 'demo-low-cost'], ['直接打开审批截图弹窗', 'demo-low-redline']] },
+  'mobile-change-entry': { title: '信息变更入口', context: '掌中宝 · 机构详情 · 信息变更', notes: ['机构详情下的独立「信息变更」页，与功能开通入口分离，含工商信息变更、结算信息变更、费率信息变更三项。', '工商信息变更、结算信息变更沿用原系统既有功能，本次不在改造范围。', '点击「费率信息变更」进入 D1结算收费费率变更：先只读展示当前生效费率，点击「变更费率」后进入编辑表单并预填当前生效配置。'], callout: '费率变更与产品开通入口分离；未完结工单校验仍在变更工单内触发。', demos: [['进入费率信息变更', 'go-mobile-change']] },
+  'mobile-open': { title: '产品开通填写', context: '掌中宝 · 功能开通 · 产品开通 · D1结算收费', notes: ['产品名统一展示为「D1结算收费」，内部工单标识不变。', 'D1结算收费的分组、行高与输入框样式完全复用银行账户产品中信、网商的开通展示样式；笔笔收、节假日收分别作为分组标题。', '每个收费方式下分别设置：百分比费率、固定值费率、保底值、封顶值，共八项输入；所有值默认填充 0。', '提交校验：非负、百分比最多四位小数、其余最多两位小数；百分比费率大于 0 且低于 0.2% 提示「费率值低于成本，请核实后配置！」；保底/封顶均非 0 时封顶值必须大于保底值。', '任一百分比费率低于红线 0.25% 且未上传审批邮件截图时，弹出审批邮件截图上传弹窗；弹窗按「收费方式 百分比费率」完整字段名展示。', 'BD 勾选 D1结算收费 后提交时判断机构 D1 是否开通：未开通则弹窗询问是否一并开通 D1 权限，确认后签约完成时同时勾选 D1结算收费 与 D1结算。'], callout: '触发方式：点击「模拟低于红线」填入 0.22 后点击提交；也可点击「直接打开审批截图弹窗」。0.10 会先触发低于代理成本校验。', demos: [['填入全部费率', 'demo-open-matrix'], ['恢复全部为 0', 'demo-open-zero'], ['模拟低于代理成本', 'demo-open-low-cost'], ['直接打开审批截图弹窗', 'demo-low-redline']] },
   'mobile-open-approval': { title: '产品开通审批', context: '掌中宝 · 工单中心 · 产品开通审核', notes: ['负责人可查看机构信息、D+1 权限申请和完整费率组；BD 提交时已上传审批材料的才展示审批材料，未提交则不展示该项。', '审批邮件截图按标准产品开通审核页原样展示：独立标签「审批邮件截图」+ 带边框方形文件卡片，卡片上部为截图缩略预览、下部为文件名（超长省略），不再以右侧文字行展示。', '审批通过后进入待签约，审批驳回后保留修改并重新提交入口。', '审批页只读，不允许直接修改 BD 已提交的费率。'], callout: '审批通过只代表进入签约流程，不提前写入产品权限或正式费率。', demos: [['审批通过并进入签约', 'approve-open'], ['驳回并填写原因', 'reject-open']] },
-  'mobile-change': { title: '费率信息变更', context: '掌中宝 · 机构详情 · 信息变更 · 费率信息变更 · D+1 结算', notes: ['从独立「信息变更」页进入，不在产品开通入口内。', '首屏只读展示当前机构 D+1 结算已生效费率：结算时间、收费方式、费率类型与费率值、保底封顶；点击「变更费率」后进入编辑表单，预填当前生效配置。', '编辑表单展示「D+1结算」费率模块，与产品开通完全一致；字段初始化预填当前生效配置，调整时交互（切换收费方式/费率类型的显隐与重置）与产品开通相同。', '进入编辑后展示当前收费方式；收费方式含不收费/笔笔收/节假日收，收费方式与费率类型常显；不收费时费率类型非必填、不显示必填星号，笔笔收/节假日收时必填并显示星号；D+1结算费、保底值、封顶值在选择完费率类型后再展示，默认填充 0。', '切换收费方式时费率类型重置为「请选择」、费率值/保底/封顶重置为 0；选择不收费后费率字段隐藏，可直接提交。', '校验同进件：费率值不可为 0、保底不高于封顶、费率不可低于代理成本。', '收费方式或费率类型变化时，新旧记录分别保留，历史费率快照不可覆盖。'], callout: '产品已开通状态不随费率变更重置。', demos: [['切换为不收费', 'demo-change-empty'], ['模拟保底高于封顶', 'demo-limit-error'], ['模拟低于红线并补传材料', 'demo-change-low-redline']] },
+  'mobile-change': { title: '费率信息变更', context: '掌中宝 · 机构详情 · 信息变更 · 费率信息变更 · D1结算收费', notes: ['从独立「信息变更」页进入，不在产品开通入口内。', '编辑表单展示「D1结算收费」费率模块，与产品开通完全一致：笔笔收、节假日收分组，每组含百分比费率、固定值费率、保底值、封顶值八项输入。', '字段初始化预填当前生效配置。', '提交校验：非负、百分比最多四位小数、其余最多两位小数；百分比费率大于 0 且低于 0.2% 提示「费率值低于成本，请核实后配置！」；保底/封顶均非 0 时封顶值必须大于保底值。', '任一百分比费率低于红线 0.25% 且未上传审批邮件截图时，弹出审批邮件截图上传弹窗。', '分润处理要求单选恢复可选；下方小字提示「结算、分润产品不按此分润处理要求执行」。', '收费方式或费率类型变化时，新旧记录分别保留，历史费率快照不可覆盖。'], callout: '产品已开通状态不随费率变更重置。', demos: [['恢复全部为 0', 'demo-change-empty'], ['模拟保底高于封顶', 'demo-limit-error'], ['模拟低于红线并补传材料', 'demo-change-low-redline']] },
   'mobile-change-approval': { title: '费率变更审批', context: '掌中宝 · 工单中心 · 费率信息变更审核', notes: ['审批页对比展示变更前后费率，并展示本次完整新费率组；BD 提交时已上传审批材料的才展示审批材料，未提交则不展示该项。', '审批邮件截图按标准产品开通审核页原样展示：独立标签「审批邮件截图」+ 带边框方形文件卡片，卡片上部为截图缩略预览、下部为文件名（超长省略）。', '通过后进入重新签约；驳回后可返回修改，原生效费率不受影响。', '审批与签约未完成前，不得提前变更 OMP 正式展示值。'], callout: '费率变更签约前需提醒：下级机构与商户费率不会自动更新。', demos: [['审批通过并进入签约', 'approve-change'], ['驳回并填写原因', 'reject-change']] },
   'mobile-workorders': { title: '工单管理', context: '掌中宝 · 工单管理 · 功能开通', notes: ['沿用原工单管理的分类筛选与卡片列表。', '展示产品开通、协议签约与费率信息变更工单。', '点击工单进入对应审批或签约页面。'], callout: '工单状态与原系统一致：待负责人审批、待机构签约等。', demos: [] },
   'csp-sign': { title: '消息详情', context: 'CSP · 消息中心 · 产品开通待签署协议', notes: ['沿用原消息详情版式，D+1 申请通过后进入待签署协议消息。', '消息中提供「点击查看」，进入原独立电子签约页。', '下级机构费率默认与一级机构一致，需单独修改。'], callout: '签约前不得提前展示 OMP 正式费率。', demos: [['按产品开通流程签约', 'demo-sign-open'], ['按费率变更流程签约', 'demo-sign-change']] },
   'csp-agreement': { title: '协议签约确认', context: 'CSP · 消息中心 · 独立电子签约页', notes: ['沿用原独立签约页版式，展示本次 D+1 待签协议和变更后费率。', '费率信息变更签约前提示下级机构与商户费率不会自动更新。', '点击立即签约弹出确认弹窗，签约成功后进入完成页。'], callout: '签约成功才允许进入自动配置环节。', demos: [['按产品开通流程签约', 'demo-sign-open'], ['按费率变更流程签约', 'demo-sign-change']] },
-  'csp-complete': { title: '签约完成', context: 'CSP · 协议签约 · 签约完成结果页', notes: ['明确展示签约完成、D+1 产品费率摘要和已签协议。', '支持查看、下载本次协议，并可继续查看自动配置结果。', '签约完成与配置成功分开表达，配置失败不得回写为签约失败。'], callout: '完成页产品权限与费率分开展示，费率类型不含不收费。', demos: [['查看工单配置结果', 'go-omp-order'], ['进入已签协议归档', 'go-csp-archive']] },
-  'csp-archive': { title: '已签协议归档', context: 'CSP · 我的信息 · 服务协议', notes: ['D+1 结算产品补充协议归入补充协议分组。', '保留分组折叠、单份查看下载、批量选择与批量下载交互。', '全选仅选择当前已展开且可见的协议；取消后退出批量选择状态。'], callout: '协议文件与签署时间为演示数据，正式内容以签约系统返回为准。', demos: [['进入批量下载', 'demo-archive-batch'], ['折叠补充协议分组', 'demo-archive-collapse']] },
-  'omp-permission': { title: 'D1子权限配置', context: 'OMP · 合作机构管理 · 编辑机构 · 结算', notes: ['结算产品权限中新增 D1 的子权限「D1结算手续费」。', '勾选 D1 时展示子权限；取消 D1 时立即隐藏并清除子权限勾选。', '重新勾选 D1 后子权限默认不勾选，保存时仅提交当前可见且已勾选的权限。'], callout: 'D1 为父权限，D1结算手续费为子权限；子权限不能脱离父权限单独生效。', demos: [] },
+  'csp-complete': { title: '签约完成', context: 'CSP · 协议签约 · 签约完成结果页', notes: ['明确展示签约完成、D+1 产品费率摘要和已签协议。', '支持查看、下载本次协议，并可继续查看自动配置结果。', '签约完成与配置成功分开表达，配置失败不得回写为签约失败。'], callout: '完成页产品权限与费率分开展示。', demos: [['查看工单配置结果', 'go-omp-order'], ['进入已签协议归档', 'go-csp-archive']] },
+  'csp-archive': { title: '已签协议归档', context: 'CSP · 我的信息 · 服务协议', notes: ['D1结算收费产品补充协议归入补充协议分组。', '保留分组折叠、单份查看下载、批量选择与批量下载交互。', '全选仅选择当前已展开且可见的协议；取消后退出批量选择状态。'], callout: '协议文件与签署时间为演示数据，正式内容以签约系统返回为准。', demos: [['进入批量下载', 'demo-archive-batch'], ['折叠补充协议分组', 'demo-archive-collapse']] },
+  'omp-permission': { title: 'D1子权限配置', context: 'OMP · 合作机构管理 · 编辑机构 · 结算', notes: ['结算产品权限中新增 D1 的子权限「D1结算收费」。', '勾选 D1 时展示子权限；取消 D1 时立即隐藏并清除子权限勾选。', '重新勾选 D1 后子权限默认不勾选，保存时仅提交当前可见且已勾选的权限。', 'BD 提交开通时确认「一并开通 D1」后，机构签约完成时自动同时勾选 D1结算收费 与 D1结算。'], callout: 'D1 为父权限，D1结算收费为子权限；子权限不能脱离父权限单独生效。', demos: [] },
   'omp-rate': { title: '机构权限与费率', context: 'OMP · 合作机构管理 · 机构详情 · 费率信息', notes: ['在机构费率信息中展示 D+1 产品权限、签约主体、收费方式和完整签约费率。', '产品权限状态与是否收费分列展示，不得通过费率字段推导产品是否开通。', '历史记录保留每次生效配置，切换收费方式或费率类型时新增记录并作废旧记录。'], callout: '机构签约费率、机构成本、商户实际费率分别存储；此页不直接修改商户费率。', demos: [['查看历史配置记录', 'demo-rate-history'], ['恢复百分比收费展示', 'demo-omp-percent']] },
   'omp-order': { title: '工单配置结果', context: 'OMP · 签约管理 · 工单详情', notes: ['工单主状态与自动配置子状态分开显示，签约完成后主状态为已完成。', '产品权限、签约费率、机构成本和协议归档分别保存配置结果。', '部分失败时保留成功项，失败项展示原因并提供幂等重试入口。'], callout: '机构成本入口尚未确认，原型仅展示自动配置结果，不新增成本维护入口。', demos: [['模拟机构成本配置失败', 'demo-config-fail'], ['重试失败配置项', 'demo-config-retry']] },
   'csp-esign': { title: '封装层签约页', context: '天阙封装签约页（新标签页）', notes: ['演示天阙封装层签约窗口：机构管理员在此完成电子签署。', '「完成签署」模拟封装层签约成功回执；「模拟签约失败」模拟签约失败后由原签约页重新获取新链接。'], callout: '原签约页保持「确认已完成签约」弹窗，由该窗口的签署结果驱动状态流转。', demos: [] },
@@ -108,21 +113,45 @@ D1.formatFeeNumber = function (value) {
   const decimals = significant.length >= 2 ? significant : significant.padEnd(2, '0');
   return `${integer}.${decimals}`;
 };
-D1.d1RateLabel = function (fee) {
-  if (fee.rateType === '固定值') return 'D+1结算费（元/笔）';
-  if (fee.rateType === '百分比') return 'D+1结算费（%）';
-  return 'D+1结算费（元/笔）';
+D1.hasRateType = function (fee, type) { return Array.isArray(fee.rateTypes) ? fee.rateTypes.includes(type) : fee.rateType === type; };
+D1.d1RateTypesText = function (fee) { return Array.isArray(fee.rateTypes) ? fee.rateTypes.join('+') : (fee.rateType || ''); };
+
+/* D1 费率矩阵工具：笔笔收/节假日收各一组，字段为 百分比/固定值/保底/封顶。
+   旧结构（收费方式+费率类型单选）自动转换为矩阵，便于历史演示数据兼容。 */
+D1.cloneRateMatrix = function (matrix) {
+  return JSON.parse(JSON.stringify(matrix || D1.createOpenRateMatrix()));
+};
+D1.matrixFromFee = function (fee) {
+  const matrix = D1.createOpenRateMatrix();
+  const group = matrix[fee.chargeType];
+  if (group) {
+    group.percentage = D1.hasRateType(fee, '百分比') ? String(fee.rate ?? '0') : '0';
+    group.fixed = D1.hasRateType(fee, '固定值') ? String(fee.fixedRate ?? '0') : '0';
+    group.min = String(fee.min ?? '0');
+    group.max = String(fee.max ?? '0');
+  }
+  return matrix;
+};
+D1.feeMatrix = function (fee) { return fee.rateMatrix || D1.matrixFromFee(fee); };
+D1.RATE_METHODS = ['笔笔收', '节假日收'];
+D1.groupIsEmpty = function (group) { return ['percentage', 'fixed', 'min', 'max'].every(key => !Number(group[key])); };
+D1.matrixGroupText = function (group) {
+  const parts = [];
+  if (Number(group.percentage) > 0) parts.push(`${D1.formatFeeNumber(group.percentage)}%`);
+  if (Number(group.fixed) > 0) parts.push(`${D1.formatFeeNumber(group.fixed)}元/笔`);
+  return parts.length ? parts.join(' + ') : '0';
 };
 D1.feeText = function (fee) {
-  const rate = D1.formatFeeNumber(fee.rate);
-  if (fee.rateType === '固定值') return rate ? `${rate} 元/笔` : '—';
-  if (fee.rateType === '百分比') return rate ? `${rate}%` : '—';
-  return fee.chargeType === '不收费' ? '不收费' : '未配置';
+  const matrix = D1.feeMatrix(fee);
+  return D1.RATE_METHODS.map(method => `${method} ${D1.matrixGroupText(matrix[method])}`).join('；');
 };
 D1.currentFee = function () { return D1.state.signType === 'change' ? D1.state.change : D1.state.open; };
 
-/* 多选产品：按原 006-010 顺序展示，D+1 结算为新增项排在最后；D+1 沿用 open 状态 */
-D1.PRODUCTS = ['外卡', '翼支付', '白条分期', '订单支付', '智慧营销', '分账', '银行账户', 'D+1结算'];
+/* 多选产品：按原 006-010 顺序展示，D1结算收费为新增项排在最后；D1 沿用 open 状态 */
+D1.PRODUCTS = ['外卡', '翼支付', '白条分期', '订单支付', '智慧营销', '分账', '银行账户', 'D+1收费'];
+/* 展示名称与内部标识解耦：全部页面统一展示为「D1结算收费」 */
+D1.PRODUCT_LABELS = { 'D+1收费': 'D1结算收费' };
+D1.productDisplayName = function (name) { return D1.PRODUCT_LABELS[name] || name; };
 
 /* 各产品开通字段与默认值：完全复原标准产品开通原图（006-010）
    fields: [key, 标签, 类型(number/select/none), 单位, 默认值, 是否必填, 子标签分组] */
@@ -183,7 +212,7 @@ D1.buildProductFee = function (name) {
 };
 
 D1.productFee = function (name) {
-  if (name === 'D+1结算') return D1.state.open;
+  if (name === 'D+1收费') return D1.state.open;
   if (!D1.state.productFees[name]) D1.state.productFees[name] = D1.buildProductFee(name);
   return D1.state.productFees[name];
 };

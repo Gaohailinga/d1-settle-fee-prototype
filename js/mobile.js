@@ -57,24 +57,26 @@ D1.renderMobileChangeEntry = function () {
   return D1.phone(D1.ORG, body, '', 'mobile-entry');
 };
 
-/* ============ D+1 结算费率表单 ============
+/* ============ D+1收费费率表单（评审后：平铺展示 + 费率类型可同时设置） ============
    结算时间为枚举字段（下拉选项由 D1.SETTLE_TIME_OPTIONS 驱动），枚举值「次自然日结算」置灰不可选，下拉框置灰展示；
-   收费方式默认不收费，含不收费/笔笔收/节假日收；
-   收费方式与费率类型常显，费率类型仅在笔笔收/节假日收时必填，不收费时非必填；D+1结算费、保底值、封顶值在选择完费率类型后展示，默认填充 0。 */
+   收费方式平铺单选（不收费/笔笔收/节假日收），默认不收费；
+   费率类型平铺多选（百分比/固定值可同时设置）；收费时展示费率值与保底/封顶，默认填充 0；
+   保底/封顶非 0 时封顶值必须大于保底值：行内红字实时提示，提交时弹窗校验（优先级最高）。 */
 D1.feeRows = function (kind) {
   const fee = D1.state[kind];
-  const percent = fee.rateType === '百分比';
-  const fixed = fee.rateType === '固定值';
-  const rateLabel = D1.d1RateLabel(fee);
+  const charging = fee.chargeType !== '不收费';
   const settleOptions = D1.SETTLE_TIME_OPTIONS.map(v => `<option disabled ${fee.settleTime === v ? 'selected' : ''}>${v}</option>`).join('');
-  const rateArea = `${D1.row(rateLabel, `<input class="std-input" id="${kind}-rate" data-fee-kind="${kind}" data-fee-key="rate" inputmode="decimal" value="${D1.escape(fee.rate)}" placeholder="请输入">`, { req: true, field: `${kind}-rate`, error: '' })}
-    ${D1.row('D+1结算手续费保底值（元）', `<input class="std-input" id="${kind}-min" data-fee-kind="${kind}" data-fee-key="min" inputmode="decimal" value="${D1.escape(fee.min)}" placeholder="请输入">`, { field: `${kind}-min`, error: '保底费率不能为负数，且不能高于非零封顶费率' })}
-    ${D1.row('D+1结算手续费封顶值（元）', `<input class="std-input" id="${kind}-max" data-fee-kind="${kind}" data-fee-key="max" inputmode="decimal" value="${D1.escape(fee.max)}" placeholder="请输入">`, { field: `${kind}-max`, error: '封顶费率不能为负数' })}`;
+  const chargeChips = ['不收费', '笔笔收', '节假日收'].map(v => `<label class="flat-chip ${fee.chargeType === v ? 'checked' : ''}"><input type="radio" name="${kind}-charge" data-fee-kind="${kind}" data-fee-key="chargeType" value="${v}" ${fee.chargeType === v ? 'checked' : ''}><span>${v}</span></label>`).join('');
+  const typeChecks = ['百分比', '固定值'].map(v => `<label class="flat-chip flat-check ${D1.hasRateType(fee, v) ? 'checked' : ''}"><input type="checkbox" data-fee-kind="${kind}" data-fee-key="rateType" value="${v}" ${D1.hasRateType(fee, v) ? 'checked' : ''}><span>${v}</span></label>`).join('');
+  const rateArea = `${D1.row('费率类型', `<div class="flat-chip-row">${typeChecks}</div>`, { req: true, field: `${kind}-type`, error: '' })}
+    ${D1.hasRateType(fee, '百分比') ? D1.row('D+1收费（%）', `<input class="std-input" id="${kind}-rate" data-fee-kind="${kind}" data-fee-key="rate" inputmode="decimal" value="${D1.escape(fee.rate)}" placeholder="请输入">`, { req: true, field: `${kind}-rate`, error: '' }) : ''}
+    ${D1.hasRateType(fee, '固定值') ? D1.row('D+1收费（元/笔）', `<input class="std-input" id="${kind}-fixed" data-fee-kind="${kind}" data-fee-key="fixedRate" inputmode="decimal" value="${D1.escape(fee.fixedRate)}" placeholder="请输入">`, { req: true, field: `${kind}-fixed`, error: '' }) : ''}
+    ${D1.row('D+1收费保底值（元）', `<input class="std-input" id="${kind}-min" data-fee-kind="${kind}" data-fee-key="min" inputmode="decimal" value="${D1.escape(fee.min)}" placeholder="请输入">`, { field: `${kind}-min`, error: '' })}
+    ${D1.row('D+1收费封顶值（元）', `<input class="std-input" id="${kind}-max" data-fee-kind="${kind}" data-fee-key="max" inputmode="decimal" value="${D1.escape(fee.max)}" placeholder="请输入">`, { field: `${kind}-max`, error: '' })}`;
   return `<div class="std-form" data-fee-form="${kind}">
     ${D1.row('结算时间', `<select class="std-select std-select-disabled" id="${kind}-settle-time" data-fee-kind="${kind}" data-fee-key="settleTime" aria-label="结算时间" disabled>${settleOptions}</select>`)}
-    ${D1.row('收费方式', `<select class="std-select" id="${kind}-charge" data-fee-kind="${kind}" data-fee-key="chargeType"><option ${fee.chargeType === '不收费' ? 'selected' : ''}>不收费</option><option ${fee.chargeType === '笔笔收' ? 'selected' : ''}>笔笔收</option><option ${fee.chargeType === '节假日收' ? 'selected' : ''}>节假日收</option></select>`, { req: true, field: `${kind}-charge`, error: '请选择收费方式' })}
-    ${D1.row('费率类型', `<select class="std-select" id="${kind}-type" data-fee-kind="${kind}" data-fee-key="rateType"><option value="">请选择</option><option ${fixed ? 'selected' : ''}>固定值</option><option ${percent ? 'selected' : ''}>百分比</option></select>`, { req: ['笔笔收', '节假日收'].includes(fee.chargeType), field: `${kind}-type`, error: '请选择费率类型' })}
-    ${fee.rateType ? rateArea : ''}
+    ${D1.row('收费方式', `<div class="flat-chip-row">${chargeChips}</div>`, { req: true, field: `${kind}-charge`, error: '' })}
+    ${charging ? rateArea : ''}
   </div>`;
 };
 
@@ -98,7 +100,7 @@ D1.productFeeRows = function (name) {
 /* 低于红线审批邮件截图弹窗：1:1 对齐「费率信息变更低于红线补充审批截图页.jpg」——标题含“或者补充材料”、低于限制费率清单、“审批截图”上传区、红色注释与取消/上传并提交双按钮 */
 D1.redlineSheet = function (name, lowFields) {
   const kind = D1.state.redlineKind || 'open';
-  const fee = name === 'D+1结算' ? D1.state[kind] : D1.productFee(name);
+  const fee = name === 'D+1收费' ? D1.state[kind] : D1.productFee(name);
   return `<div class="std-redline-mask" data-action="redline-backdrop">
     <div class="std-redline-sheet" role="alertdialog" aria-modal="true" aria-labelledby="redline-title">
       <h3 class="std-redline-title" id="redline-title">以下费率低于限制，请提供审批邮件截图或者补充材料</h3>
@@ -121,18 +123,44 @@ D1.redlineSheet = function (name, lowFields) {
 D1.renderMobileChangeEdit = function () {
   const fee = D1.state.change;
   const policy = D1.state.profitPolicy || 'month1';
-  const tabs = ['线下', '线上', '分账', '外卡', '翼支付', '白条分期', '活动费率', '指定/特殊行业', 'D0结算', '智慧营销', '订单支付', '银行账户', 'D+1结算'];
-  const isD1Low = D1.state.redlineFor === 'D+1结算' && ['笔笔收', '节假日收'].includes(fee.chargeType) && fee.rate && Number(fee.rate) < 0.25;
-  const d1Sheet = isD1Low ? D1.redlineSheet('D+1结算', [{ label: D1.d1RateLabel(fee), value: D1.formatFeeNumber(fee.rate) }]) : '';
-  const body = `<div class="std-profit-block">
+  const tabs = ['线下', '线上', '分账', '外卡', '翼支付', '白条分期', '活动费率', '指定/特殊行业', 'D0结算', '智慧营销', '订单支付', '银行账户', 'D+1收费'];
+  const isD1Low = D1.state.redlineFor === 'D+1收费' && ['笔笔收', '节假日收'].includes(fee.chargeType) && fee.rate && Number(fee.rate) < 0.25;
+  const d1Sheet = isD1Low ? D1.redlineSheet('D+1收费', [{ label: D1.d1RateLabel(fee), value: D1.formatFeeNumber(fee.rate) }]) : '';
+  const body = `<div class="std-profit-block profit-policy-disabled">
       <div class="std-profit-label">分润处理要求<span class="req-star">*</span></div>
-      <label class="std-radio"><input type="radio" name="profitPolicy" value="month1" ${policy === 'month1' ? 'checked' : ''}><span class="std-radio-dot"></span>从本月1号开始按照新费率计算</label>
-      <label class="std-radio"><input type="radio" name="profitPolicy" value="none" ${policy === 'none' ? 'checked' : ''}><span class="std-radio-dot"></span>无需处理（从修改成功当日起生效）</label>
+      <label class="std-radio"><input type="radio" name="profitPolicy" value="month1" disabled ${policy === 'month1' ? 'checked' : ''}><span class="std-radio-dot"></span>从本月1号开始按照新费率计算</label>
+      <label class="std-radio"><input type="radio" name="profitPolicy" value="none" disabled ${policy === 'none' ? 'checked' : ''}><span class="std-radio-dot"></span>无需处理（从修改成功当日起生效）</label>
+      <p class="std-profit-note">分账、结算相关产品不允许勾选分润处理要求</p>
     </div>
-    ${D1.band('签约费率')}<div class="std-rate-tabs std-rate-tabs-scroll">${tabs.map(t => `<span class="${t === 'D+1结算' ? 'active' : ''}" data-tab-target="${t}">${t}</span>`).join('')}</div>
-    ${D1.band('D+1结算')}${D1.feeRows('change')}${d1Sheet}`;
+    ${D1.band('签约费率')}<div class="std-rate-tabs std-rate-tabs-scroll">${tabs.map(t => `<span class="${t === 'D+1收费' ? 'active' : ''}" data-tab-target="${t}">${t}</span>`).join('')}</div>
+    ${D1.band('D+1收费')}${D1.feeRows('change')}${d1Sheet}`;
   const footer = `<button class="std-foot-btn secondary" data-go="mobile-change-entry">返回</button><button class="std-foot-btn primary" data-action="submit-fee" data-kind="change">提交</button>`;
   return D1.phone(D1.ORG, body, footer, 'mobile-change-entry');
+};
+
+/* 产品开通填写页 D1 收费：分组、行高、输入框样式完全复用其他产品开通的 std-sub/std-row/std-input */
+D1.OPEN_RATE_SCHEMA = {
+  groups: [
+    { sub: '笔笔收', fields: [ { key: 'percentage', label: '百分比费率', unit: '%' }, { key: 'fixed', label: '固定值费率', unit: '元/笔' }, { key: 'min', label: '保底值', unit: '元' }, { key: 'max', label: '封顶值', unit: '元' } ] },
+    { sub: '节假日收', fields: [ { key: 'percentage', label: '百分比费率', unit: '%' }, { key: 'fixed', label: '固定值费率', unit: '元/笔' }, { key: 'min', label: '保底值', unit: '元' }, { key: 'max', label: '封顶值', unit: '元' } ] }
+  ]
+};
+
+D1.openFeeRows = function () {
+  const matrix = D1.state.open.rateMatrix || (D1.state.open.rateMatrix = D1.createOpenRateMatrix());
+  const settleOptions = D1.SETTLE_TIME_OPTIONS.map(v => `<option disabled selected>${v}</option>`).join('');
+  const groupsHtml = D1.OPEN_RATE_SCHEMA.groups.map(g => {
+    const rows = g.fields.map(f => {
+      const error = D1.openRateError ? D1.openRateError(g.sub, f.key) : '';
+      const input = `<input class="std-input" data-open-rate-method="${g.sub}" data-open-rate-key="${f.key}" inputmode="decimal" value="${D1.escape(matrix[g.sub][f.key])}" placeholder="请输入">`;
+      return D1.row(`${f.label}（${f.unit}）`, input, { req: true, field: `open-${g.sub}-${f.key}`, error });
+    }).join('');
+    return `<div class="std-sub"><div class="std-sub-t">${g.sub}</div>${rows}</div>`;
+  }).join('');
+  return `<div data-fee-form="open">
+    <div class="std-form">${D1.row('结算时间', `<select class="std-select std-select-disabled" aria-label="结算时间" disabled>${settleOptions}</select>`)}</div>
+    <div class="std-form">${groupsHtml}</div>
+  </div>`;
 };
 
 D1.renderMobileForm = function (kind) {
@@ -140,30 +168,30 @@ D1.renderMobileForm = function (kind) {
   if (!isOpen) return D1.renderMobileChangeEdit();
   const products = D1.PRODUCTS;
   const productSection = `${D1.band('本次可申请开通产品', isOpen ? `已选 ${D1.state.products.length} 项` : '')}
-    <div class="std-product-grid">${products.map(name => `<label class="std-product ${D1.state.products.includes(name) ? 'selected' : ''}"><input type="checkbox" data-product="${name}" ${D1.state.products.includes(name) ? 'checked' : ''}><span class="std-check"></span><span>${name}</span></label>`).join('')}</div>`;
-  /* 多选兼容：按 D1.PRODUCTS 固定顺序渲染选中产品的费率区（外卡→翼支付→…→D+1） */
+    <div class="std-product-grid">${products.map(name => `<label class="std-product ${D1.state.products.includes(name) ? 'selected' : ''}"><input type="checkbox" data-product="${name}" ${D1.state.products.includes(name) ? 'checked' : ''}><span class="std-check"></span><span>${D1.productDisplayName(name)}</span></label>`).join('')}</div>`;
+  /* 多选兼容：按 D1.PRODUCTS 固定顺序渲染选中产品的费率区（外卡→翼支付→…→D1） */
   const ordered = D1.PRODUCTS.filter(n => D1.state.products.includes(n));
   const feeSections = isOpen
     ? ordered.map(name => {
-        if (name === 'D+1结算') {
-          const fee = D1.state.open;
-          const isD1Low = D1.state.redlineFor === 'D+1结算' && ['笔笔收', '节假日收'].includes(fee.chargeType) && fee.rate && Number(fee.rate) < 0.25;
-          const d1Sheet = isD1Low ? D1.redlineSheet('D+1结算', [{ label: D1.d1RateLabel(fee), value: D1.formatFeeNumber(fee.rate) }]) : '';
-          return `${D1.band('D+1结算')}${D1.feeRows('open')}${d1Sheet}`;
+        if (name === 'D+1收费') {
+          const lowFields = D1.openLowRateFields ? D1.openLowRateFields() : [];
+          const isD1Low = D1.state.redlineFor === 'D+1收费' && lowFields.length > 0;
+          const d1Sheet = isD1Low ? D1.redlineSheet('D+1收费', lowFields) : '';
+          return `${D1.band(D1.productDisplayName(name))}${D1.openFeeRows()}${d1Sheet}`;
         }
         const schema = D1.PRODUCT_SCHEMA[name];
         const low = D1.state.redlineFor === name ? D1.lowRateFields(name) : [];
         const sheet = low.length ? D1.redlineSheet(name, low) : '';
         return `${D1.band(schema.band)}${D1.productFeeRows(name)}${sheet}`;
       }).join('')
-    : `${D1.band('D+1结算')}${(() => {
+    : `${D1.band('D+1收费')}${(() => {
         const fee = D1.state.change;
-        const isD1Low = D1.state.redlineFor === 'D+1结算' && ['笔笔收', '节假日收'].includes(fee.chargeType) && fee.rate && Number(fee.rate) < 0.25;
-        const d1Sheet = isD1Low ? D1.redlineSheet('D+1结算', [{ label: D1.d1RateLabel(fee), value: D1.formatFeeNumber(fee.rate) }]) : '';
+        const isD1Low = D1.state.redlineFor === 'D+1收费' && ['笔笔收', '节假日收'].includes(fee.chargeType) && fee.rate && Number(fee.rate) < 0.25;
+        const d1Sheet = isD1Low ? D1.redlineSheet('D+1收费', [{ label: D1.d1RateLabel(fee), value: D1.formatFeeNumber(fee.rate) }]) : '';
         return `${D1.feeRows(kind)}${d1Sheet}`;
       })()}`;
   const body = `${D1.mobileSteps(0)}
-    ${isOpen ? productSection : `${D1.band('签约费率')}<div class="std-rate-tabs"><span>线下</span><span>线上</span><span>分账</span><span>外卡</span><span>翼支付</span><span>白条分期</span><span>D0结算</span><span class="active">D+1结算</span></div>`}
+    ${isOpen ? productSection : `${D1.band('签约费率')}<div class="std-rate-tabs"><span>线下</span><span>线上</span><span>分账</span><span>外卡</span><span>翼支付</span><span>白条分期</span><span>D0结算</span><span class="active">D+1收费</span></div>`}
     ${feeSections}`;
   const footer = `<button class="std-foot-btn secondary" ${isOpen ? 'data-go="mobile-entry"' : 'data-action="cancel-change"'}>返回</button><button class="std-foot-btn primary" data-action="submit-fee" data-kind="${kind}">提交</button>`;
   return D1.phone(D1.ORG, body, footer, isOpen ? 'mobile-entry' : 'mobile-change-entry');
@@ -204,31 +232,34 @@ D1.changeRateCompare = function (fieldName, label, oldValue, newValue) {
   </div>`;
 };
 
-/* D+1 费率变更详情：保留收费方式等必要配置，仅费率数值使用原页面上下行对比。 */
+/* D+1 费率变更详情：保留收费方式等必要配置，仅费率数值使用原页面上下行对比；费率类型可同时展示百分比与固定值。 */
 D1.changeFeeDetail = function (oldFee, newFee) {
   const charging = ['笔笔收', '节假日收'].includes(newFee.chargeType);
   const oldCharging = ['笔笔收', '节假日收'].includes(oldFee.chargeType);
-  const rateLabel = D1.d1RateLabel(newFee).replace(/（%）/, ' (%)').replace(/（元\/笔）/, ' (元/笔)');
-  const oldRateLabel = D1.d1RateLabel(oldFee).replace(/（%）/, ' (%)').replace(/（元\/笔）/, ' (元/笔)');
   const value = (fee, key) => D1.formatFeeNumber(fee[key]) || '0.00';
   let comparison;
   if (!charging || !oldCharging) {
-    comparison = D1.changeRateCompare('D+1结算手续费', '收费方式', oldFee.chargeType, newFee.chargeType);
+    comparison = D1.changeRateCompare('D+1收费手续费', '收费方式', oldFee.chargeType, newFee.chargeType);
   } else {
-    comparison = D1.changeRateCompare('D+1结算手续费', rateLabel, value(oldFee, 'rate'), value(newFee, 'rate'));
-    if (newFee.rateType === '百分比' || oldFee.rateType === '百分比') {
-      comparison += D1.changeRateCompare('D+1结算手续费', '保底值 (元)', value(oldFee, 'min'), value(newFee, 'min'));
-      comparison += D1.changeRateCompare('D+1结算手续费', '封顶值 (元)', value(oldFee, 'max'), value(newFee, 'max'));
+    const newTypes = D1.feeRateTypes(newFee);
+    const oldTypes = D1.feeRateTypes(oldFee);
+    comparison = '';
+    if (newTypes.includes('百分比') || oldTypes.includes('百分比')) {
+      comparison += D1.changeRateCompare('D+1收费手续费', 'D+1收费 (%)', value(oldFee, 'rate'), value(newFee, 'rate'));
+      comparison += D1.changeRateCompare('D+1收费手续费', '保底值 (元)', value(oldFee, 'min'), value(newFee, 'min'));
+      comparison += D1.changeRateCompare('D+1收费手续费', '封顶值 (元)', value(oldFee, 'max'), value(newFee, 'max'));
     }
-    if (oldRateLabel !== rateLabel) {
-      comparison = `<div class="change-config-note">费率类型：${oldFee.rateType} → ${newFee.rateType}</div>${comparison}`;
+    if (newTypes.includes('固定值') || oldTypes.includes('固定值')) {
+      comparison += D1.changeRateCompare('D+1收费手续费', 'D+1收费 (元/笔)', value(oldFee, 'fixedRate'), value(newFee, 'fixedRate'));
     }
+    const oldText = oldTypes.join('+'), newText = newTypes.join('+');
+    if (oldText !== newText) comparison = `<div class="change-config-note">费率类型：${oldText || '未设置'} → ${newText || '未设置'}</div>${comparison}`;
   }
-  return `${D1.band('D+1结算')}
+  return `${D1.band('D+1收费')}
     <div class="change-fee-meta">
       ${D1.row('结算时间', `<span class="val">${newFee.settleTime || '次自然日结算'}</span>`)}
       ${D1.row('收费方式', `<span class="val">${newFee.chargeType}</span>`)}
-      ${charging && newFee.rateType ? D1.row('费率类型', `<span class="val">${newFee.rateType}</span>`) : ''}
+      ${charging && D1.feeRateTypes(newFee).length ? D1.row('费率类型', `<span class="val">${D1.feeRateTypes(newFee).join('+')}</span>`) : ''}
     </div>
     <div class="change-compare-list">${comparison}</div>
     ${D1.materialBlock(newFee)}`;
@@ -266,14 +297,15 @@ D1.renderMobileApproval = function (kind) {
     ${D1.materialBlock(f)}`;
   };
   /* D+1 区块：产品开通页展示当前费率；费率变更页展示「变更前 → 变更后」对比卡片 */
-  const d1FeeSection = isOpen ? `${D1.band('D+1结算')}
+  const d1FeeSection = isOpen ? `${D1.band('D+1收费')}
     <div class="std-form">
       ${D1.row('结算时间', '<span class="val">次自然日结算</span>')}
       ${D1.row('收费方式', `<span class="val">${fee.chargeType}</span>`)}
-      ${fee.rateType ? `${D1.row('费率类型', `<span class="val">${fee.rateType}</span>`)}
-      ${D1.row(D1.hw(D1.d1RateLabel(fee)), `<span class="val">${D1.formatFeeNumber(fee.rate)}</span>`)}
-      ${D1.row(D1.hw('D+1结算手续费保底值（元）'), `<span class="val">${fee.min || '未配置'}</span>`)}
-      ${D1.row(D1.hw('D+1结算手续费封顶值（元）'), `<span class="val">${fee.max || '未配置'}</span>`)}` : ''}
+      ${D1.feeRateTypes(fee).length ? `${D1.row('费率类型', `<span class="val">${D1.feeRateTypes(fee).join('+')}</span>`)}
+      ${D1.hasRateType(fee, '百分比') ? D1.row(D1.hw('D+1收费（%）'), `<span class="val">${D1.formatFeeNumber(fee.rate)}</span>`) : ''}
+      ${D1.hasRateType(fee, '固定值') ? D1.row(D1.hw('D+1收费（元/笔）'), `<span class="val">${D1.formatFeeNumber(fee.fixedRate)}</span>`) : ''}
+      ${D1.row(D1.hw('D+1收费保底值（元）'), `<span class="val">${fee.min || '未配置'}</span>`)}
+      ${D1.row(D1.hw('D+1收费封顶值（元）'), `<span class="val">${fee.max || '未配置'}</span>`)}` : ''}
     </div>
     ${D1.materialBlock(fee)}` : D1.changeFeeDetail(D1.state.effective, fee);
   const body = `${isOpen ? D1.mobileSteps(passed ? 2 : 1) : ''}
@@ -286,7 +318,7 @@ D1.renderMobileApproval = function (kind) {
       ${isOpen ? D1.row('本次开通产品', `<span class="val">${ordered.join('、')}</span>`) : D1.row('分润处理要求', `<span class="val">${D1.state.profitPolicy === 'none' ? '无需处理 (从修改成功当日起生效)' : '从本月1号开始按照新费率计算'}</span>`)}
     </div>
     ${!isOpen ? '<div class="change-section-caption">签约费率</div>' : ''}
-    ${isOpen ? ordered.map(name => name === 'D+1结算' ? d1FeeSection : feeDetail(name, D1.productFee(name))).join('') : d1FeeSection}`;
+    ${isOpen ? ordered.map(name => name === 'D+1收费' ? d1FeeSection : feeDetail(name, D1.productFee(name))).join('') : d1FeeSection}`;
   let footer = '';
   if (rejected && !isOpen) footer = `<div class="std-approve-foot change-detail-foot"><button class="std-foot-btn reject" data-go="mobile-workorders">返回</button><button class="std-foot-btn pass" data-action="resubmit-change" data-kind="change">提交</button></div>`;
   else if (rejected) footer = `<div class="std-approve-foot"><button class="std-foot-btn pass" style="flex:1" data-action="resubmit" data-kind="${kind}">修改并重新提交</button></div>`;

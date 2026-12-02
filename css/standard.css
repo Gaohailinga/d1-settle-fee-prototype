@@ -183,8 +183,6 @@ body:has(.demo-switcher:not([hidden]))>.prototype-stage{margin-right:216px}
 body:has(.demo-switcher:not([hidden]))>.prototype-topnav{margin-right:216px}
 body.notes-open:has(.demo-switcher:not([hidden]))>.prototype-stage{margin-right:calc(216px + var(--review))}
 body.notes-open .demo-switcher{right:var(--review)}
-body:has(.demo-switcher:not([hidden])):has(.csp-standalone)>.prototype-stage{margin-right:0}
-body:has(.demo-switcher:not([hidden])):has(.csp-standalone)>.prototype-topnav{margin-right:0}
 
 /* ============ 桌面管理台：OMP 用统一门户蓝，CSP 保留原藏青顶栏 ============ */
 .desktop-frame{background:#f2f2f2}
@@ -268,7 +266,7 @@ body:has(.demo-switcher:not([hidden])):has(.csp-standalone)>.prototype-topnav{ma
 .csp-plain .agreement-group-header strong{font-weight:600;color:#111}
 .csp-plain .agreement-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0 24px;padding:0}
 .csp-plain .agreement-cell{display:flex;align-items:center;gap:8px;padding:8px 0;font-size:13px;color:#333;cursor:pointer}
-.csp-standalone .sign-success{background:#fff;border:0;max-width:900px;margin:40px auto;padding:48px 40px;text-align:center}
+.csp-page .sign-success{background:#fff;border:0;max-width:900px;margin:40px auto;padding:48px 40px;text-align:center}
 .success-check{width:56px;height:56px;border-radius:50%;background:#52c41a;color:#fff;font-size:32px;display:grid;place-items:center;margin:0 auto 18px}
 .desktop-frame .desktop-card{border-radius:0}
 .desktop-frame .desktop-card-title h3::before{background:#626364}
@@ -342,7 +340,7 @@ body:has(.demo-switcher:not([hidden])):has(.csp-standalone)>.prototype-topnav{ma
 .csp-sign-footer.center{position:static;border:0;padding:40px 0 25.5px}
 .csp-sign-footer .button-primary{box-sizing:border-box;width:102px;min-width:102px;height:32px;min-height:0;padding:0;background:#1990ff;border:1px solid #1990ff;border-radius:4px;font-size:14px;line-height:30px}
 .csp-float-btn{position:absolute;right:8px;bottom:94px;width:48px;height:48px;border:0;border-radius:50%;background:#1890ff;color:#fff;font-size:22px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(24,144,255,.35)}
-body:has(.csp-standalone) .demo-switcher,body:has(.csp-standalone) .prototype-overlay-note{display:none}
+body:has(.csp-standalone) .prototype-overlay-note{display:none}
 body:has(.csp-standalone) .toast-region{visibility:visible}
 
 
@@ -359,6 +357,32 @@ body:has(.csp-standalone) .toast-region{visibility:visible}
 .std-rate-tabs-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;white-space:nowrap}
 .std-rate-tabs-scroll::-webkit-scrollbar{display:none}
 .std-rate-tabs-scroll span{display:inline-block;white-space:nowrap}
+
+/* ============ 评审调整：收费方式/费率类型平铺 chips + 分润置灰 + D1 联动弹窗 ============ */
+.flat-chip-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.flat-chip{position:relative;display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border:1px solid #d9d9d9;border-radius:16px;background:#fff;font-size:13px;color:#595959;line-height:18px;cursor:pointer;user-select:none;transition:all .15s}
+.flat-chip input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;z-index:1}
+.flat-chip.checked{border-color:var(--std-brand,#269be3);background:rgba(38,155,227,.08);color:var(--std-brand,#1c8dd8);font-weight:500}
+.flat-chip.checked::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 6px}
+.flat-check input:checked + span{color:inherit}
+.profit-policy-disabled .std-radio{cursor:not-allowed;opacity:.55;color:#9a9a9a}
+.profit-policy-disabled .std-radio input:checked + .std-radio-dot{border-color:#b9b9b9;background:#b9b9b9}
+.profit-policy-disabled .std-radio input:checked + .std-radio-dot::after{background:#fff}
+.std-profit-note{margin:8px 0 0;font-size:11px;color:#f5222d}
+.modal-message{display:flex;gap:12px;align-items:flex-start;padding:4px 2px}
+.modal-message-icon{flex:0 0 22px;width:22px;height:22px;border-radius:50%;background:#fff1f0;color:#f5222d;font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.modal-message-icon + div strong{display:block;font-size:14px;color:#262626;margin-bottom:6px}
+.modal-message-icon + div p{margin:0;font-size:12px;color:#8c8c8c;line-height:18px}
+.sub-rate-table{min-width:1300px}
+.sub-rate-table .product-col{width:180px}
+.sub-rate-table .sub-rate-method{font-weight:500;color:#344259;background:#fbfdff}
+.sub-rate-input{width:96px;height:30px;padding:0 8px;border:1px solid #d9d9d9;border-radius:3px;font-size:12px;color:#333;text-align:left;outline:none}
+.sub-rate-input:focus{border-color:var(--std-brand,#269be3)}
+.sub-rate-input.has-error{border-color:#f53f3f;background:#fff6f5}
+.sub-rate-d1-legend{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;color:#8a96a7;font-size:11px}
+.sub-rate-footer{display:flex;justify-content:center;padding:18px 0 6px}
+.sub-rate-save{min-width:96px;height:34px;border-radius:3px;border:1px solid var(--std-brand,#269be3);background:var(--std-brand,#269be3);color:#fff;cursor:pointer}
+.row-highlight{background:#f2fbff}
 
 
 /* ============ 费率变更：负责人审核 / 驳回后重新提交 ============ */

@@ -30,19 +30,28 @@ const cspRouteGroup = D1.routes.find(group => group.items.some(item => item[0] =
 if (cspRouteGroup && !cspRouteGroup.items.some(item => item[0] === 'csp-rates')) {
   cspRouteGroup.items.push(['csp-rates', '机构费率展示', 'rate']);
 }
+if (cspRouteGroup && !cspRouteGroup.items.some(item => item[0] === 'csp-sub-rate')) {
+  cspRouteGroup.items.push(['csp-sub-rate', '下级费率设置', 'rate']);
+}
 const ompRouteGroup = D1.routes.find(group => group.items.some(item => item[0] === 'omp-list'));
 const ompRateRoute = ompRouteGroup?.items.find(item => item[0] === 'omp-rate');
 if (ompRateRoute) ompRateRoute[1] = '机构费率展示';
 
+D1.meta['csp-sub-rate'] = {
+  title: '下级费率设置', context: 'CSP · 机构管理 · 下级机构管理 · 下级费率设置',
+  notes: ['按真实「下级机构管理」下级费率设置页复刻可编辑表格。', '新增「D1结算收费」产品行，签约成本与商户签约下限两组均支持费率(%)、保底服务费(元)、封顶服务费(元)。', 'D1结算收费各值默认 0，保底/封顶非 0 时封顶值必须大于保底值，保存时统一校验。'],
+  callout: 'D1结算收费在签约成本与商户签约下限两组可分别设置；其他产品行为演示静态数据，与本机构管理费率页口径一致。',
+  demos: [['填入D1结算收费示例费率', 'demo-subrate-fill']]
+};
 D1.meta['csp-rates'] = {
   title: 'CSP 机构费率', context: 'CSP · 机构管理 · 本机构管理 · 机构费率',
-  notes: ['按真实机构管理平台复刻外卡特殊费率、增值产品签约费率分组。', 'D+1 展示签约成本与商户签约下限，两组均包含费率、保底服务费、封顶服务费。', '签约完成且配置成功后读取生效值；不收费、未配置和未开通均不展示为 0。'],
-  callout: 'D+1 结算费按费率类型展示百分比或元/笔；保底、封顶固定以元展示。',
-  demos: [['查看历史配置', 'demo-rate-history'], ['切换不收费展示', 'demo-rate-no-charge'], ['恢复收费展示', 'demo-rate-percent']]
+  notes: ['按真实机构管理平台复刻外卡特殊费率、增值产品签约费率分组。', 'D1结算收费 展示签约成本与商户签约下限，两组均包含费率、保底服务费、封顶服务费。', '签约完成且配置成功后读取生效值；未配置和未开通以 -- 展示。'],
+  callout: 'D1结算收费按 笔笔收/节假日收 分组展示；每组费率值组合百分比与固定值，保底、封顶固定以元展示。',
+  demos: [['查看历史配置', 'demo-rate-history'], ['填入费率示例', 'demo-rate-percent']]
 };
 D1.meta['omp-rate'] = {
   title: 'OMP 机构费率', context: 'OMP · 机构管理 · 合作机构管理 · 基础配置 · 费率信息',
-  notes: ['按统一门户系统真实页面复刻增值产品费率表格。', 'D+1 结算手续费、保底、封顶分别展示签约费率、服务商下限、上限与客户端默认显示费率。', '签约费率、服务商下限、客户端默认显示费率同取工单审核通过值；上限未配置以 -- 展示。'],
+  notes: ['按统一门户系统真实页面复刻增值产品费率表格。', 'D1结算收费手续费、保底、封顶分别展示签约费率、服务商下限、上限与客户端默认显示费率。', '签约费率、服务商下限、客户端默认显示费率同取工单审核通过值；上限未配置以 -- 展示。'],
   callout: '签约前保留原生效配置；配置失败不覆盖旧值，历史记录只读。',
   demos: [['模拟配置失败', 'demo-config-fail'], ['重试失败配置项', 'demo-config-retry']]
 };
@@ -51,40 +60,77 @@ D1.state.rateUpdatedAt = D1.state.rateUpdatedAt || '2026-11-23 11:20:00';
 D1.state.rateSections = D1.state.rateSections || { special: true, valueAdded: true };
 D1.state.feeHistory = D1.state.feeHistory || [
   { ...D1.state.effective, time: '2026-11-23 11:20:00', status: '生效中' },
-  { settleTime: '次自然日结算', chargeType: '笔笔收', rateType: '百分比', rate: '0.35', min: '0.10', max: '5.00', time: '2026-10-18 09:30:00', status: '已作废' }
+  { settleTime: '次自然日结算', chargeType: '笔笔收', rateTypes: ['百分比'], rate: '0.35', fixedRate: '0', min: '0.10', max: '5.00', time: '2026-10-18 09:30:00', status: '已作废' }
 ];
+
+/* 共用兜底：矩阵助手在纯净版 data-original.js 已定义；评审版（data.js 无矩阵结构）按旧单配置推导，保证两版页面均可运行 */
+D1.RATE_METHODS = D1.RATE_METHODS || ['笔笔收', '节假日收'];
+D1.cloneRateMatrix = D1.cloneRateMatrix || (matrix => JSON.parse(JSON.stringify(matrix)));
+D1.groupIsEmpty = D1.groupIsEmpty || (group => ['percentage', 'fixed', 'min', 'max'].every(k => Number(group[k] || 0) === 0));
+D1.matrixFromFee = D1.matrixFromFee || function (fee) {
+  const group = method => (fee && (!fee.chargeType || fee.chargeType === method))
+    ? { percentage: fee.rate || '0', fixed: fee.fixedRate || '0', min: fee.min || '0', max: fee.max || '0' }
+    : { percentage: '0', fixed: '0', min: '0', max: '0' };
+  return { '笔笔收': group('笔笔收'), '节假日收': group('节假日收') };
+};
+D1.feeMatrix = D1.feeMatrix || (fee => fee.rateMatrix || D1.matrixFromFee(fee));
+D1.matrixGroupText = D1.matrixGroupText || function (group) {
+  const parts = [];
+  if (Number(group.percentage) > 0) parts.push(`${D1.formatFeeNumber(group.percentage)}%`);
+  if (Number(group.fixed) > 0) parts.push(`${D1.formatFeeNumber(group.fixed)}元/笔`);
+  return parts.length ? parts.join(' + ') : '0';
+};
 
 D1.rateNumber = value => D1.escape(D1.formatFeeNumber(value));
 D1.rateMoney = value => Number(value) > 0 ? D1.rateNumber(value) : '--';
+/* 矩阵口径：签约费率值组合百分比与固定值，全 0 组如实展示 0 */
 D1.rateValue = (fee, kind = 'rate') => {
-  if (!fee || fee.chargeType === '不收费') return '--';
-  if (kind !== 'rate') return D1.rateMoney(fee[kind]);
-  const value = D1.rateNumber(fee.rate);
-  return fee.rateType === '固定值' ? `${value}元/笔` : `${value}%`;
+  if (!fee) return '--';
+  const matrix = D1.feeMatrix(fee);
+  const rows = D1.RATE_METHODS.map(method => `${method} ${D1.matrixGroupText(matrix[method])}`);
+  return rows.join('；');
 };
-D1.rateUnit = fee => fee.rateType === '固定值' ? '元/笔' : '%';
-D1.rateMode = fee => `${fee.chargeType} · ${fee.rateType || '未选择费率类型'} · 次自然日结算`;
+D1.rateValueFor = (matrix, method) => D1.matrixGroupText(matrix[method]);
+D1.rateMode = fee => `${D1.RATE_METHODS.join('/')} · 次自然日结算`;
 
 D1.applySignedConfiguration = function () {
   const source = D1.currentFee();
-  D1.state.effective = { ...source };
+  const matrix = D1.cloneRateMatrix(D1.feeMatrix(source));
+  D1.state.effective = { ...source, rateMatrix: matrix };
   D1.state.rateUpdatedAt = '2026-11-26 10:18:00';
   D1.state.feeHistory = [
-    { ...source, time: D1.state.rateUpdatedAt, status: '生效中' },
+    { ...D1.state.effective, time: D1.state.rateUpdatedAt, status: '生效中' },
     ...D1.state.feeHistory.map(item => ({ ...item, status: '已作废' }))
   ];
 };
 
 D1.rateHistory = function () {
-  const rows = D1.state.feeHistory.map(item => `<tr><td>${item.time}</td><td>${item.chargeType}</td><td>${item.rateType || '--'}</td><td>${D1.rateValue(item)}</td><td>${D1.rateMoney(item.min)}</td><td>${D1.rateMoney(item.max)}</td><td><span class="status-pill ${item.status === '生效中' ? 'status-success' : 'status-neutral'}">${item.status}</span></td></tr>`).join('');
-  D1.modal('D+1 历史配置记录', `<div class="desktop-table-wrap"><table class="desktop-table"><thead><tr><th>生效时间</th><th>收费方式</th><th>费率类型</th><th>签约费率</th><th>保底（元）</th><th>封顶（元）</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table></div><div class="table-footnote">${D1.icon('info')}每次签约生效新增一条记录，原记录自动作废；历史记录仅可查询。</div>`, '<button class="button button-primary" data-action="close-modal">关闭</button>', 'modal-lg');
+  const rows = D1.state.feeHistory.flatMap(item => {
+    const matrix = D1.feeMatrix(item);
+    return D1.RATE_METHODS.map(method => {
+      const group = matrix[method];
+      return `<tr><td rowspan="${D1.RATE_METHODS.length === 2 && method === '笔笔收' ? 2 : 1}">${item.time}</td><td>${method}</td><td>${D1.matrixGroupText(group)}</td><td>${D1.rateMoney(group.min)}</td><td>${D1.rateMoney(group.max)}</td><td rowspan="${method === '笔笔收' ? 2 : 1}"><span class="status-pill ${item.status === '生效中' ? 'status-success' : 'status-neutral'}">${item.status}</span></td></tr>`;
+    });
+  }).join('');
+  D1.modal('D1结算收费 历史配置记录', `<div class="desktop-table-wrap"><table class="desktop-table"><thead><tr><th>生效时间</th><th>收费方式</th><th>签约费率</th><th>保底（元）</th><th>封顶（元）</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table></div><div class="table-footnote">${D1.icon('info')}每次签约生效新增一条记录，原记录自动作废；历史记录仅可查询。</div>`, '<button class="button button-primary" data-action="close-modal">关闭</button>', 'modal-lg');
 };
 
 D1.cspD1RateRow = function () {
   const fee = D1.state.effective;
-  if (fee.chargeType === '不收费') return `<tr class="d1-rate-row"><td><strong>D+1结算</strong><span class="rate-row-sub">次自然日结算 · 不收费</span></td><td colspan="3"><span class="no-charge-label">不收费</span></td><td colspan="3"><span class="no-charge-label">不收费</span></td></tr>`;
-  const cells = ['rate', 'min', 'max'].map(kind => `<td>${D1.rateValue(fee, kind)}</td>`).join('');
-  return `<tr class="d1-rate-row"><td><strong>D+1结算</strong><span class="rate-row-sub">${D1.rateMode(fee)}</span></td>${cells}${cells}</tr>`;
+  const matrix = D1.feeMatrix(fee);
+  const cell = group => {
+    const rate = D1.matrixGroupText(group);
+    const min = D1.rateMoney(group.min);
+    const max = D1.rateMoney(group.max);
+    return `<td>${rate}</td><td>${min}</td><td>${max}</td>`;
+  };
+  return D1.RATE_METHODS.map((method, index) => {
+    const group = matrix[method];
+    const nameCell = index === 0
+      ? `<td rowspan="2"><strong>D1结算收费</strong><span class="rate-row-sub">${D1.rateMode(fee)}</span></td>`
+      : '';
+    return `<tr class="d1-rate-row d1-rate-row-${index}">${nameCell}${cell(group)}</tr>`;
+  }).join('');
 };
 
 D1.renderCspRates = function () {
@@ -110,7 +156,7 @@ D1.renderCspRates = function () {
           <tr><td>D0自动定时到账</td><td>0.0215</td><td>0.00</td><td>--</td><td>0.00</td><td>0.00</td><td>--</td></tr>
           ${D1.cspD1RateRow()}
         </tbody></table></div>
-        <div class="rate-table-footer"><span>生效时间：${D1.state.rateUpdatedAt}</span><button class="link" data-action="rate-history">查看 D+1 历史配置</button></div>
+        <div class="rate-table-footer"><span>生效时间：${D1.state.rateUpdatedAt}</span><button class="link" data-action="rate-history">查看 D1结算收费 历史配置</button></div>
       </div>
     </section>`;
   return `<section class="desktop-frame csp-frame csp-rates-frame" aria-label="CSP 机构费率">
@@ -121,21 +167,27 @@ D1.renderCspRates = function () {
 
 D1.ompD1RateRows = function () {
   const fee = D1.state.effective;
-  const noCharge = fee.chargeType === '不收费';
-  const charge = noCharge ? '<span class="no-charge-label">不收费</span>' : D1.rateValue(fee);
-  const items = [
-    ['D+1结算手续费', charge, D1.rateMode(fee)],
-    ['D+1结算保底', noCharge ? '--' : D1.rateMoney(fee.min) === '--' ? '--' : `${D1.rateMoney(fee.min)}元`, '保底服务费'],
-    ['D+1结算封顶', noCharge ? '--' : D1.rateMoney(fee.max) === '--' ? '--' : `${D1.rateMoney(fee.max)}元`, '封顶服务费']
-  ];
-  return items.map(([name, value, sub], index) => `<tr class="d1-rate-row d1-sub-${index}"><td><strong>${name}</strong><span class="rate-row-sub">${sub}</span></td><td>${value}</td><td>${value}</td><td>--</td><td>${value}</td></tr>`).join('');
+  const matrix = D1.feeMatrix(fee);
+  const rows = [];
+  D1.RATE_METHODS.forEach(method => {
+    const group = matrix[method];
+    const charge = D1.matrixGroupText(group);
+    const min = Number(group.min) > 0 ? `${D1.rateNumber(group.min)}元` : '--';
+    const max = Number(group.max) > 0 ? `${D1.rateNumber(group.max)}元` : '--';
+    rows.push(
+      `<tr class="d1-rate-row"><td rowspan="3"><strong>D1结算收费</strong><span class="rate-row-sub">${method} · 次自然日结算</span></td><td>${method} 手续费</td><td>${charge}</td><td>${charge}</td><td>--</td><td>${charge}</td></tr>`,
+      `<tr class="d1-rate-row"><td>${method} 保底</td><td>${min}</td><td>${min}</td><td>--</td><td>${min}</td></tr>`,
+      `<tr class="d1-rate-row"><td>${method} 封顶</td><td>${max}</td><td>${max}</td><td>--</td><td>${max}</td></tr>`
+    );
+  });
+  return rows.join('');
 };
 
 D1.renderOmpRate = function () {
   const content = `<div class="omp-rate-backdrop"><section class="omp-rate-panel" aria-label="增值产品费率">
     <header class="omp-rate-panel-header"><h2>增值产品费率</h2><span>生效时间：${D1.state.rateUpdatedAt}</span></header>
     <div class="real-rate-table-wrap"><table class="real-rate-table omp-real-rate-table"><thead><tr><th rowspan="2" class="rate-group-col"></th><th rowspan="2" class="product-col">产品名称</th><th rowspan="2">签约费率</th><th colspan="3">服务商可设定维度</th></tr><tr><th>下限</th><th>上限</th><th>客户端默认显示费率</th></tr></thead>
-      <tbody><tr><td rowspan="16" class="rate-group-name">增值产品费率</td>
+      <tbody><tr><td rowspan="19" class="rate-group-name">增值产品费率</td>
         <td>余额分账服务费率</td><td>0.1%</td><td>0.12%</td><td>1%</td><td>0.5%</td></tr>
         <tr><td>余额分账保底</td><td>0.13元</td><td>0.14元</td><td>2.22元</td><td>0.15元</td></tr>
         <tr><td>余额分账封顶</td><td>0.16元</td><td>0.17元</td><td>3元</td><td>0.18元</td></tr>
@@ -182,7 +234,7 @@ D1.renderOmpPermission = function () {
           <div class="org-permission-row org-start-amount"><label>结算起始金额：</label><input value="0.05"><span>元</span></div>
           <div class="org-permission-row org-product-permissions"><label>结算产品权限：</label><div class="org-permission-options">
             ${D1.permissionCheck('TN', true)}
-            <span class="d1-permission-cluster">${D1.permissionCheck('D1', permission.d1, 'd1', 'd1-parent-check')}${permission.d1 ? D1.permissionCheck('D1结算手续费', permission.d1Fee, 'd1Fee', 'd1-fee-check') : ''}</span>
+            <span class="d1-permission-cluster">${D1.permissionCheck('D1', permission.d1, 'd1', 'd1-parent-check')}${permission.d1 ? D1.permissionCheck('D1结算收费', permission.d1Fee, 'd1Fee', 'd1-fee-check') : ''}</span>
             ${D1.permissionCheck('D0自动定时到账')}
             ${D1.permissionCheck('Em（关闭自动结算）', true)}
           </div></div>
@@ -206,6 +258,38 @@ D1.renderOmpPermission = function () {
   return D1.ompShell('合作机构管理', content);
 };
 
+/* 改动5：CSP 下级机构管理 · 下级费率设置，新增可编辑的 D1结算收费 行。
+   表格样式、签约成本/商户签约下限两组列与其他产品行完全复用现有 CSP 费率页。 */
+D1.state.subRateD1 = D1.state.subRateD1 || { costRate: '0', costMin: '0', costMax: '0', limitRate: '0', limitMin: '0', limitMax: '0' };
+D1.renderCspSubRate = function () {
+  const f = D1.state.subRateD1;
+  const input = (key) => `<input class="sub-rate-input" data-subrate-key="${key}" value="${D1.escape(f[key])}">`;
+  const topNav = ['首页', '商户管理', '交易数据', '钱包管理', '分润管理', '风控管理', '产品中心', '账号管理', '···'];
+  const left = ['进件费率模板管理', '功能配置', '下级机构管理', '推荐机构管理', '办公员管理', '业务员管理'];
+  const content = `<section class="csp-rate-section">
+      <div class="csp-rate-section-body"><div class="real-rate-table-wrap"><table class="real-rate-table csp-rate-table sub-rate-table">
+        <thead><tr><th rowspan="2" class="product-col">产品类型</th><th colspan="3">签约成本</th><th colspan="3"><span class="help-dot">1</span>商户签约下限</th></tr><tr><th>费率(%)</th><th><span class="help-dot">2</span>保底服务费(元)</th><th><span class="help-dot">3</span>封顶服务费(元)</th><th>费率(%)</th><th><span class="help-dot">2</span>保底服务费(元)</th><th><span class="help-dot">3</span>封顶服务费(元)</th></tr></thead>
+        <tbody>
+          <tr><td>订单分账服务费</td><td>0.9900</td><td>0.12</td><td>99999.99</td><td>1.00</td><td>0.12</td><td>99999.99</td></tr>
+          <tr><td>订单分账资金管理费</td><td>0.1000</td><td>--</td><td>--</td><td>0.10</td><td>--</td><td>--</td></tr>
+          <tr class="row-highlight"><td>余额分账服务费</td><td>0.1000</td><td>1.20</td><td>1.00</td><td>0.10</td><td>1.20</td><td>1.00</td></tr>
+          <tr><td>余额分账资金管理费</td><td>0.1000</td><td>--</td><td>--</td><td>0.10</td><td>--</td><td>--</td></tr>
+          <tr><td>提现--D0快速到账</td><td>0.2000</td><td>--</td><td>--</td><td>0.20</td><td>--</td><td>--</td></tr>
+          <tr><td>提现--全部余额次日到账</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td></tr>
+          <tr><td>提现--历史余额实时到账</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td></tr>
+          <tr><td>D0自动定时到账</td><td>0.0300</td><td>0.00</td><td>--</td><td>0.04</td><td>0.00</td><td>--</td></tr>
+          <tr class="d1-rate-row sub-rate-d1-row"><td><strong>D1结算收费</strong><span class="rate-row-sub">次自然日结算</span></td><td>${input('costRate')}</td><td>${input('costMin')}</td><td>${input('costMax')}</td><td>${input('limitRate')}</td><td>${input('limitMin')}</td><td>${input('limitMax')}</td></tr>
+        </tbody></table></div>
+        <div class="sub-rate-footer"><button class="button button-primary sub-rate-save" data-action="save-sub-rate">保 存</button></div>
+      </div>
+    </section>`;
+  return `<section class="desktop-frame csp-frame csp-rates-frame" aria-label="CSP 下级费率设置">
+    <header class="system-topbar csp-topbar"><div class="system-logo csp-logo">${D1.ico.logoMark}<span>机构管理平台</span></div><nav class="system-nav csp-nav">${topNav.map(n => `<span class="${n === '账号管理' ? 'active' : ''}">${n}</span>`).join('')}</nav><div class="system-user csp-user"><span class="csp-user-ico csp-mail-ico">${D1.ico.mail}</span><span class="csp-user-ico csp-download-ico">${D1.ico.download}</span><span class="csp-help">帮助中心</span><span class="csp-avatar">${D1.ico.avatar}</span><span class="csp-username">生产测试代理商111</span></div></header>
+    <div class="system-workspace csp-rate-workspace"><aside class="system-sidebar csp-rate-sidebar"><div class="csp-collapse-label">${D1.ico.menu}<span>收起</span></div><div class="csp-side-parent">${D1.ico.org}<span>机构管理</span>${D1.chev(true)}</div><button class="csp-side-item" data-go="csp-rates">${D1.ico.org}<span>本机构管理</span>${D1.ico.plus}</button>${left.map(n => `<div class="csp-side-item ${n === '下级机构管理' ? 'active' : ''}">${D1.ico.org}<span>${n}</span>${D1.ico.plus}</div>`).join('')}<div class="csp-side-parent">${D1.ico.org}<span>营销账户管理</span>${D1.chev(true)}</div><div class="csp-side-item">${D1.ico.org}<span>账户资金查询</span>${D1.ico.plus}</div></aside><main class="system-content csp-rate-content">${content}</main></div>
+  </section>`;
+};
+
+D1.desktopRenderers['csp-sub-rate'] = D1.renderCspSubRate;
 D1.desktopRenderers['csp-rates'] = D1.renderCspRates;
 D1.desktopRenderers['omp-rate'] = D1.renderOmpRate;
 D1.desktopRenderers['omp-permission'] = D1.renderOmpPermission;
@@ -219,17 +303,31 @@ document.addEventListener('click', event => {
     D1.render();
   }
   if (el.dataset.action === 'edit-org-rate') D1.toast('费率编辑沿用合作机构管理既有权限与流程');
-  if (el.dataset.action === 'demo-rate-no-charge') {
-    D1.state.effective = { ...D1.state.effective, chargeType: '不收费', rateType: '', rate: '0', min: '0', max: '0' };
-    D1.render();
-  }
   if (el.dataset.action === 'demo-rate-percent') {
-    D1.state.effective = { settleTime: '次自然日结算', chargeType: '笔笔收', rateType: '百分比', rate: '0.38', min: '0.10', max: '5.00' };
+    D1.state.effective = { settleTime: '次自然日结算', chargeType: '笔笔收', rateTypes: ['百分比'], rate: '0.38', fixedRate: '0', min: '0.10', max: '5.00', rateMatrix: { '笔笔收': { percentage: '0.38', fixed: '0', min: '0.10', max: '5.00' }, '节假日收': { percentage: '0', fixed: '0', min: '0', max: '0' } } };
     D1.render();
   }
   if (el.id === 'reset-demo') setTimeout(() => {
-    D1.state.effective = { settleTime: '次自然日结算', chargeType: '笔笔收', rateType: '百分比', rate: '0.38', min: '0.10', max: '5.00' };
+    D1.state.effective = { settleTime: '次自然日结算', chargeType: '笔笔收', rateTypes: ['百分比'], rate: '0.38', fixedRate: '0', min: '0.10', max: '5.00', rateMatrix: { '笔笔收': { percentage: '0.38', fixed: '0', min: '0.10', max: '5.00' }, '节假日收': { percentage: '0', fixed: '0', min: '0', max: '0' } } };
     D1.state.feeHistory = [{ ...D1.state.effective, time: '2026-11-23 11:20:00', status: '生效中' }];
     D1.render();
   }, 0);
+  if (el.dataset.action === 'demo-subrate-fill') {
+    Object.assign(D1.state.subRateD1, { costRate: '0.9900', costMin: '0.12', costMax: '99999.99', limitRate: '1.00', limitMin: '0.12', limitMax: '99999.99' });
+    D1.render();
+  }
+  if (el.dataset.action === 'save-sub-rate') {
+    const f = D1.state.subRateD1;
+    const pairBad = ([min, max]) => Number(min) > 0 && Number(max) > 0 && Number(max) <= Number(min);
+    if (pairBad([f.costMin, f.costMax]) || pairBad([f.limitMin, f.limitMax])) {
+      D1.modal('提示', `<div class="modal-message"><div class="modal-message-icon">!</div><div><strong>封顶值需大于保底值</strong><p>D1结算收费 保底服务费与封顶服务费均已填写且不为 0 时，封顶值必须大于保底值，请调整后重新保存。</p></div></div>`, '<button class="button button-primary" data-action="close-modal">知道了</button>', 'modal-sm');
+      return;
+    }
+    D1.toast('保存成功：下级费率设置已更新');
+  }
+});
+
+document.addEventListener('input', event => {
+  const el = event.target;
+  if (el.matches('input[data-subrate-key]')) D1.state.subRateD1[el.dataset.subrateKey] = el.value;
 });

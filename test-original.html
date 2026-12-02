@@ -1,0 +1,214 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>D1 纯净版回归</title></head>
+<body>
+<iframe id="frame" src="/index-original.html#mobile-detail" style="width:1200px;height:900px"></iframe>
+<pre id="result">PENDING</pre>
+<script>
+const out = { pass: [], fail: [] };
+const ok = (name, cond) => (cond ? out.pass.push(name) : out.fail.push(name));
+const frame = document.getElementById('frame');
+frame.addEventListener('load', () => {
+  setTimeout(async () => {
+    try {
+      const w = frame.contentWindow, d = w.document;
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const click = sel => { const el = d.querySelector(sel); if (!el) throw new Error('not found: ' + sel); el.click(); };
+      const setVal = (sel, v) => { const el = d.querySelector(sel); if (!el) throw new Error('not found: ' + sel); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
+      const html = () => d.body.innerHTML;
+
+      // 1 开通填写页
+      click('[data-go="mobile-open"]');
+      await wait(150);
+      ok('开通页显示 D1结算收费', html().includes('D1结算收费'));
+      ok('开通页矩阵分组 2', d.querySelectorAll('.std-sub-t').length === 2);
+      ok('开通页矩阵输入 8', d.querySelectorAll('input[data-open-rate-key]').length === 8);
+      ok('开通页 rate-kind=open', d.querySelector('input[data-open-rate-key]').dataset.rateKind === 'open');
+      ok('开通页无不收费文案', !html().includes('不收费'));
+
+      // 2 权限联动
+      setVal('input[data-open-rate-method="笔笔收"][data-open-rate-key="percentage"]', '0.30');
+      click('[data-action="submit-fee"][data-kind="open"]');
+      await wait(150);
+      ok('未开通D1弹窗出现', Boolean(d.querySelector('.modal-backdrop')));
+      const m = d.querySelector('.modal-backdrop')?.textContent || '';
+      ok('弹窗文案齐全', m.includes('该机构未开通D1，本次是否一并开通D1权限') && m.includes('「D1结算收费」与「D1结算」'));
+      click('.modal-backdrop [data-action="confirm-d1-bundle"]');
+      await wait(700);
+      ok('d1BundleOpen置位', w.D1.state.d1BundleOpen === true);
+      ok('提交后进入开通审批页', Boolean(d.querySelector('[data-action="approve"]')));
+
+      // 2b 开通审批页：平铺 + 无不收费
+      ok('审批页平铺：无分组标题', d.querySelectorAll('.std-sub-t').length === 0);
+      ok('审批页平铺：笔笔收前缀', html().includes('笔笔收 百分比费率（%）'));
+      ok('审批页平铺：节假日收前缀', html().includes('节假日收 封顶值（元）'));
+      ok('审批页平铺：值 0.30', html().includes('0.30'));
+      ok('审批页无不收费文案', !html().includes('不收费'));
+
+      // 3 审批通过 → 消息详情 → 点击查看 → 签约确认
+      click('[data-action="approve"]');
+      await wait(700);
+      const viewEntry = d.querySelector('[data-action="open-sign-entry"]') || d.querySelector('[data-go="csp-agreement"]');
+      if (!viewEntry) throw new Error('消息详情页签约入口缺失');
+      viewEntry.click();
+      await wait(200);
+      ok('签约确认页路由正确', d.body.innerHTML.includes('协议签约确认') || Boolean(d.querySelector('[data-sign-product="D+1结算"]')));
+      ok('签约确认页含 D1结算收费产品', html().includes('D1结算收费产品') || Boolean(d.querySelector('[data-sign-product="D+1结算"]')));
+      ok('签约确认页平铺：结算时间', html().includes('次自然日结算'));
+      ok('签约确认页平铺：笔笔收 百分比', html().includes('笔笔收 百分比费率（%）'));
+      ok('签约确认页平铺：节假日收 封顶', html().includes('节假日收 封顶值（元）'));
+      ok('签约确认页平铺 8 行', d.querySelectorAll('.d1-flat-table tbody tr').length === 9);
+      ok('签约确认页无不收费', !html().includes('不收费'));
+      click('[data-action="start-sign"]');
+      await wait(200);
+      // 模拟在新标签页完成电子签
+      w.localStorage.setItem('d1-esign-status', 'signed');
+      click('.modal-backdrop [data-action="confirm-signed"]');
+      await wait(250);
+      ok('签约完成页', html().includes('签约完成'));
+      ok('权限联动落库', w.D1.state.settlementPermission.d1 === true && w.D1.state.settlementPermission.d1Fee === true);
+      ok('effective矩阵写入', w.D1.state.effective.rateMatrix && w.D1.state.effective.rateMatrix['笔笔收'].percentage === '0.30');
+
+      // 4 CSP 费率
+      click('[data-go="csp-rates"]');
+      await wait(150);
+      ok('CSP费率页 D1结算收费', html().includes('D1结算收费'));
+      ok('CSP费率页 两行', d.querySelectorAll('.csp-rate-table .d1-rate-row').length === 2);
+      ok('CSP费率页 0.30%', html().includes('0.30%'));
+      ok('CSP费率页 无不收费', !html().includes('不收费'));
+      const rateRows = Array.from(d.querySelectorAll('.csp-rate-table .d1-rate-row'));
+      ok('CSP费率页 D1 行含成本+下限列', rateRows.length === 2 && rateRows[0].querySelectorAll('td').length === 7 && rateRows[1].querySelectorAll('td').length === 6);
+      const rateCells = rateRows[0].querySelectorAll('td');
+      const costTexts = [rateCells[1].textContent, rateCells[2].textContent, rateCells[3].textContent];
+      const limitTexts = [rateCells[4].textContent, rateCells[5].textContent, rateCells[6].textContent];
+      ok('CSP费率页 商户签约下限默认=签约成本', JSON.stringify(costTexts) === JSON.stringify(limitTexts) && costTexts.some(t => t.includes('0.30')));
+
+      // 5 OMP 费率/权限/历史
+      click('[data-go="omp-rate"]');
+      await wait(150);
+      ok('OMP费率页 6行', d.querySelectorAll('.omp-real-rate-table .d1-rate-row').length === 6);
+      ok('OMP费率页 0.30%', html().includes('0.30%'));
+      ok('OMP费率页 无不收费', !html().includes('不收费'));
+      click('[data-go="omp-permission"]');
+      await wait(150);
+      ok('权限页 D1结算收费', html().includes('D1结算收费'));
+      click('[data-action="save-settlement-permission"]');
+      await wait(300);
+      ok('权限保存toast', (d.querySelector('#toast-region')?.textContent || '').includes('D1结算收费'));
+      click('[data-go="omp-history"]');
+      await wait(150);
+      ok('机构历史记录：D1结算收费 名称', html().includes('D1结算收费：'));
+
+      // 6 变更流程（从信息变更入口进入）
+      click('[data-go="mobile-change-entry"]');
+      await wait(150);
+      const entry = d.querySelector('[data-go="mobile-change"]');
+      ok('变更入口存在', Boolean(entry));
+      entry.click();
+      await wait(150);
+      ok('变更首屏只读矩阵', Boolean(d.querySelector('[data-fee-readonly="change"]')));
+      click('[data-action="start-change"]');
+      await wait(150);
+      ok('变更编辑矩阵8输入', d.querySelectorAll('input[data-open-rate-key]').length === 8);
+      ok('变更编辑 rate-kind=change', d.querySelector('input[data-open-rate-key]').dataset.rateKind === 'change');
+      ok('变更编辑预填0.30', d.querySelector('input[data-open-rate-method="笔笔收"][data-open-rate-key="percentage"]').value === '0.30');
+      ok('分润处理可选', !d.querySelector('.profit-policy-disabled'));
+      ok('变更提示新文案', html().includes('结算、分润产品不按此分润处理要求执行</p>'));
+      ok('变更提示不含接口要求', !html().includes('接口拦截分账'));
+      ok('变更页无不收费', !html().includes('不收费'));
+
+      // 7 变更提交红线
+      setVal('input[data-open-rate-method="笔笔收"][data-open-rate-key="percentage"]', '0.22');
+      click('[data-action="submit-fee"][data-kind="change"]');
+      await wait(150);
+      ok('变更红线弹窗', html().includes('笔笔收 百分比费率'));
+      const up = d.querySelector('[data-action="upload-pfee-material"]');
+      if (up) { up.click(); await wait(100); }
+      click('[data-action="redline-confirm"]');
+      await wait(600);
+      ok('补传后进入变更审批页', Boolean(d.querySelector('[data-action="approve"][data-kind="change"]')));
+
+      // 8 变更签约
+      click('[data-action="approve"][data-kind="change"]');
+      await wait(700);
+      const viewEntry2 = d.querySelector('[data-action="open-sign-entry"]') || d.querySelector('[data-go="csp-agreement"]');
+      if (viewEntry2) { viewEntry2.click(); await wait(200); }
+      click('[data-action="start-sign"]');
+      await wait(200);
+      // 费率变更签约前有提醒弹窗
+      const cont = d.querySelector('.modal-backdrop [data-action="continue-sign"]');
+      if (cont) { cont.click(); await wait(150); }
+      w.localStorage.setItem('d1-esign-status', 'signed');
+      click('.modal-backdrop [data-action="confirm-signed"]');
+      await wait(250);
+      ok('变更签约完成', html().includes('签约完成'));
+      ok('变更生效矩阵更新', w.D1.state.effective.rateMatrix && w.D1.state.effective.rateMatrix['笔笔收'].percentage === '0.22');
+
+      // 9 变更审批对比（工单页进入变更审批）
+      w.D1.go('mobile-workorders');
+      await wait(150);
+      const card = d.querySelector('[data-go="mobile-change-approval"]');
+      if (card) { card.click(); await wait(150); }
+      ok('审批页 D1结算收费', html().includes('D1结算收费'));
+      ok('审批页对比分组 2', d.querySelectorAll('.change-compare-group').length === 2);
+      ok('审批页含 0.22', html().includes('0.22'));
+
+      // 10 下级费率设置：两组完整矩阵均可编辑
+      w.D1.go('csp-sub-rate');
+      await wait(150);
+      const subRateInputs = d.querySelectorAll('input[data-subrate-scope][data-subrate-method][data-subrate-key]');
+      ok('下级费率 16 个输入项', subRateInputs.length === 16);
+      ok('下级费率全部可编辑', Array.from(subRateInputs).every(input => !input.disabled && !input.readOnly));
+      ok('下级费率 D1 两行', d.querySelectorAll('.sub-rate-d1-row').length === 2);
+      ok('下级费率每行 8 项', Array.from(d.querySelectorAll('.sub-rate-d1-row')).every(row => row.querySelectorAll('input').length === 8));
+      ok('下级费率收费方式完整', html().includes('笔笔收') && html().includes('节假日收'));
+      ok('下级费率含固定值费率列', (html().match(/固定值费率\(元\/笔\)/g) || []).length === 2);
+      ok('下级费率含结算时间', html().includes('次自然日结算'));
+      ok('其他产品表格行未缺失', d.querySelectorAll('.sub-rate-table tbody tr').length === 10);
+      setVal('input[data-subrate-scope="cost"][data-subrate-method="节假日收"][data-subrate-key="fixed"]', '0.66');
+      ok('下级费率输入写入矩阵', w.D1.state.subRateD1.cost['节假日收'].fixed === '0.66');
+      setVal('input[data-subrate-scope="cost"][data-subrate-method="节假日收"][data-subrate-key="min"]', '1.00');
+      click('[data-action="save-sub-rate"]');
+      await wait(100);
+      ok('封顶为 0 时保底必须为 0', html().includes('封顶服务费为 0 时'));
+      ok('下级费率错误字段标红', d.querySelectorAll('.sub-rate-input.has-error').length >= 2);
+      click('[data-action="close-modal"]');
+      await wait(80);
+      w.D1.reviewDemo('demo-subrate-fill');
+      await wait(100);
+      ok('下级费率演示填满 16 项', Array.from(d.querySelectorAll('input[data-subrate-scope]')).every(input => input.value !== ''));
+      ok('节假日收固定值可设置', d.querySelector('input[data-subrate-scope="cost"][data-subrate-method="节假日收"][data-subrate-key="fixed"]').value === '0.20');
+      click('[data-action="save-sub-rate"]');
+      await wait(100);
+      ok('下级费率保存成功', html().includes('保存成功：下级费率设置已更新'));
+      w.D1.go('csp-rates');
+      await wait(80);
+      w.D1.go('csp-sub-rate');
+      await wait(80);
+      ok('下级费率切换页面后保留', d.querySelector('input[data-subrate-scope="limit"][data-subrate-method="节假日收"][data-subrate-key="fixed"]').value === '0.20');
+
+      // 11 全部 CSP 页面统一导航：顶栏 + 页签 + 左侧菜单 + 右侧原型导航
+      const cspRoutes = ['csp-sign', 'csp-agreement', 'csp-esign', 'csp-complete', 'csp-archive', 'csp-rates', 'csp-sub-rate'];
+      for (const route of cspRoutes) {
+        w.D1.go(route);
+        await wait(100);
+        ok(`${route} CSP 顶栏`, d.querySelectorAll('.csp-frame .csp-topbar').length === 1);
+        ok(`${route} CSP 页签`, d.querySelectorAll('.csp-frame .csp-tabs .system-tab').length >= 2);
+        ok(`${route} CSP 左侧菜单`, d.querySelectorAll('.csp-frame .csp-rate-sidebar .csp-side-item').length >= 8);
+        ok(`${route} 右侧原型导航可见`, w.getComputedStyle(d.querySelector('#demo-switcher')).display !== 'none');
+        ok(`${route} 内容区`, d.querySelectorAll('.csp-frame .csp-rate-content').length === 1);
+      }
+      ok('费率页左侧当前项', d.querySelector('.csp-side-item.active')?.textContent.includes('下级机构管理'));
+      w.D1.go('csp-rates');
+      await wait(100);
+      ok('本机构费率左侧当前项', d.querySelector('.csp-side-item.active')?.textContent.includes('本机构管理'));
+    } catch (e) {
+      out.fail.push('ERROR: ' + e.message);
+    }
+    document.getElementById('result').textContent = 'PASS=' + out.pass.length + ' FAIL=' + out.fail.length + ' :: ' + JSON.stringify(out);
+    document.title = 'DONE';
+  }, 400);
+});
+</script>
+</body>
+</html>

@@ -12,32 +12,35 @@ D1.ompShell = function (activeMenu, content) {
   </section>`;
 };
 
-/* CSP 壳（测试环境：深色顶栏 + 页面小标签 + 内容区，签约页无窗口栏/侧边栏） */
-D1.cspShell = function (mode, content) {
-  const cspTop = `<header class="system-topbar csp-topbar"><div class="system-logo csp-logo">${D1.ico.logoMark}<span>机构管理平台</span></div><nav class="system-nav csp-nav">${['首页', '商户管理', '交易数据', '分润管理', '风控管理', '产品中心', '账号管理', '营销平台'].map(n => `<span class="${n === '首页' ? 'active' : ''}">${n}</span>`).join('')}</nav><div class="system-user csp-user"><span class="csp-user-ico csp-mail-ico">${D1.ico.mail}</span><span class="csp-user-ico csp-download-ico">${D1.ico.download}</span><span class="csp-help">帮助中心</span><span class="csp-avatar">${D1.ico.avatar}</span><span class="csp-username">${mode === 'system' ? '曹县億柯凯瑞箱包店' : '生产测试代理商111'}</span></div></header>`;
-  if (mode === 'system') {
-    const tabs = ['首页', '本机构管理', '消息中心'];
-    return `<section class="desktop-frame csp-frame" aria-label="机构管理平台">${cspTop}
-      <div class="system-tabs csp-tabs">${tabs.map(t => `<button class="system-tab ${t === '消息中心' ? 'active' : ''}" data-go="csp-sign">${t}<b>×</b></button>`).join('')}</div>
-      <div class="system-workspace"><aside class="system-sidebar csp-sidebar">
-        <div class="system-menu-title">机构管理 ${D1.chev(true)}</div>
-        <div class="system-submenu active">本机构管理</div><div class="system-submenu">下级机构管理</div><div class="system-submenu">办公员管理</div><div class="system-submenu">业务员管理</div>
-        <div class="system-menu-title">营销账户管理 ${D1.chev(true)}</div>
-        <div class="system-submenu">账户资金查询</div><div class="system-submenu">营销转账明细</div>
-      </aside><main class="system-content">${content}</main></div></section>`;
-  }
-  if (mode === 'archive') return `<section class="desktop-frame csp-standalone csp-plain" aria-label="CSP 服务协议"><main class="system-content">${content}</main></section>`;
-  return `<section class="desktop-frame csp-standalone" aria-label="CSP 独立页">${cspTop}<div class="csp-page"><div class="csp-page-tag">产品开通</div><main class="system-content">${content}</main></div><button class="csp-float-btn" aria-label="收起侧边栏">«</button></section>`;
+/* CSP 统一壳：全部页面固定顶栏 + 页签 + 左侧菜单，签约/归档内容用白色面板承载 */
+D1.cspShell = function (content, options = {}) {
+  const navItems = ['首页', '商户管理', '交易数据', '钱包管理', '分润管理', '风控管理', '产品中心', '账号管理', '···'];
+  const activeNav = options.activeNav || '首页';
+  const userName = options.username || '生产测试代理商111';
+  const tabItems = options.tabs || [['首页', 'mobile-entry'], ['本机构管理', 'csp-rates']];
+  const activeTab = options.activeTab || '本机构管理';
+  const activeSide = options.activeSide || '本机构管理';
+  const cspTop = `<header class="system-topbar csp-topbar"><div class="system-logo csp-logo">${D1.ico.logoMark}<span>机构管理平台</span></div><nav class="system-nav csp-nav">${navItems.map(n => `<span class="${n === activeNav ? 'active' : ''}">${n}</span>`).join('')}</nav><div class="system-user csp-user"><span class="csp-user-ico csp-mail-ico">${D1.ico.mail}</span><span class="csp-user-ico csp-download-ico">${D1.ico.download}</span><span class="csp-help">帮助中心</span><span class="csp-avatar">${D1.ico.avatar}</span><span class="csp-username">${userName}</span></div></header>`;
+  const sideItems = ['本机构管理', '进件费率模板管理', '功能配置', '下级机构管理', '推荐机构管理', '办公员管理', '业务员管理'];
+  const sidebar = `<div class="csp-collapse-label">${D1.ico.menu}<span>收起</span></div><div class="csp-side-parent">${D1.ico.org}<span>机构管理</span>${D1.chev(true)}</div>${sideItems.map(n => n === '本机构管理'
+    ? `<button class="csp-side-item ${activeSide === n ? 'active' : ''}" data-go="csp-rates">${D1.ico.org}<span>${n}</span>${D1.ico.plus}</button>`
+    : `<div class="csp-side-item ${activeSide === n ? 'active' : ''}">${D1.ico.org}<span>${n}</span>${D1.ico.plus}</div>`).join('')}<div class="csp-side-parent">${D1.ico.org}<span>营销账户管理</span>${D1.chev(true)}</div><div class="csp-side-item">${D1.ico.org}<span>账户资金查询</span>${D1.ico.plus}</div>`;
+  const body = options.panel === false ? content : `<div class="csp-page ${options.panel || ''}">${content}</div>`;
+  return `<section class="desktop-frame csp-frame csp-rates-frame" aria-label="机构管理平台">${cspTop}
+    <div class="system-tabs csp-tabs">${tabItems.map(([t, go]) => `<button class="system-tab ${t === activeTab ? 'active' : ''}" ${go ? `data-go="${go}"` : ''}>${t}<b>×</b></button>`).join('')}</div>
+    <div class="system-workspace csp-rate-workspace"><aside class="csp-rate-sidebar">${sidebar}</aside><main class="system-content csp-rate-content">${body}</main></div></section>`;
 };
 
 D1.openProducts = function () {
   return D1.PRODUCTS.filter(name => D1.state.products.includes(name));
 };
 D1.signProducts = function () {
-  return D1.state.signType === 'change' ? ['D+1结算'] : D1.openProducts();
+  /* 开通/签约/OMP 工单统一以「D+1结算」为费率产品 key，与填写页勾选的「D+1收费」对应同一产品 */
+  if (D1.state.signType === 'change') return ['D+1结算'];
+  return D1.openProducts().map(name => name === 'D+1收费' ? 'D+1结算' : name);
 };
 D1.agreementName = function (name) {
-  return { 'D+1结算': '补充协议-D+1结算', '外卡': '国际银行卡收单服务协议', '翼支付': '补充协议-翼支付', '白条分期': '补充协议-京东白条', '订单支付': '补充协议-订单支付', '智慧营销': '补充协议-智慧营销', '分账': '补充协议-分账', '银行账户': '银行账户服务协议' }[name] || `${name}服务协议`;
+  return { 'D+1结算': 'D1结算收费产品补充协议', '外卡': '国际银行卡收单服务协议', '翼支付': '补充协议-翼支付', '白条分期': '补充协议-京东白条', '订单支付': '补充协议-订单支付', '智慧营销': '补充协议-智慧营销', '分账': '补充协议-分账', '银行账户': '银行账户服务协议' }[name] || `${D1.productDisplayName(name)}服务协议`;
 };
 D1.rawValue = value => `${D1.escape(D1.formatFeeNumber(value))}`;
 D1.pct = value => `${D1.escape(D1.formatFeeNumber(value))}%`;
@@ -47,25 +50,24 @@ D1.signTable = function (headers, rows, extraClass = '', colWidths = null) {
   const colgroup = colWidths ? `<colgroup>${colWidths.map(w => `<col style="width:${w}%">`).join('')}</colgroup>` : '';
   return `<table class="csp-sign-table ${extraClass}"${colWidths ? ' style="table-layout:fixed"' : ''}>${colgroup}<thead><tr>${headers.map(headCell).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(cell).join('')}</tr>`).join('')}</tbody></table>`;
 };
-/* D+1 完整费率组：独立签约页与《D+1结算产品补充协议》共用同一填充口径。
-   不收费时费率类型/费率值/保底/封顶以「/」占位并注明不收费；保底/封顶仅百分比适用，未配置或为 0 时填「/」。 */
+/* D1结算收费 完整费率组：独立签约页与《D1结算收费产品补充协议》共用同一填充口径。
+   与产品开通审批页一致：八项费率平铺展示，标签带收费方式前缀，0 值如实展示为 0。 */
 D1.d1FeeGroupTable = function (fee) {
-  const headers = ['结算时间', '收费方式', '费率类型', '费率值', '保底（元）', '封顶（元）'];
+  const matrix = D1.feeMatrix(fee);
   const settleTime = fee.settleTime || '次自然日结算';
-  if (fee.chargeType === '不收费') {
-    const table = D1.signTable(headers, [[settleTime, '不收费', '/', '/', '/', '/']]);
-    return `${table}<p class="csp-sign-note">不收费：费率类型、费率值、保底、封顶以「/」展示，与协议填充口径一致。</p>`;
-  }
-  const isPercent = fee.rateType === '百分比';
-  const limit = value => (value !== '' && value != null && Number(value) > 0) ? D1.rawValue(value) : '/';
-  const row = [settleTime, fee.chargeType, fee.rateType || '/', D1.feeText(fee), isPercent ? limit(fee.min) : '/', isPercent ? limit(fee.max) : '/'];
-  return D1.signTable(headers, [row]);
+  const rows = [['结算时间', settleTime]];
+  D1.OPEN_RATE_SCHEMA.groups.forEach(g => {
+    g.fields.forEach(f => {
+      rows.push([`${g.sub} ${f.label}（${f.unit}）`, D1.rawValue(matrix[g.sub][f.key]) || '0']);
+    });
+  });
+  return D1.signTable(['费率项', '费率值'], rows, 'd1-flat-table', [60, 40]);
 };
 D1.productSignSection = function (name, kind = D1.state.signType) {
   const fee = name === 'D+1结算' ? (kind === 'change' ? D1.state.change : D1.state.open) : D1.productFee(name);
   const section = (label, tables, tags = '') => `<div class="csp-sign-block-item" data-sign-product="${name}" ${tags}><div class="csp-sign-label">${label}</div>${tables}</div>`;
   if (name === 'D+1结算') {
-    return section('D+1结算产品', D1.d1FeeGroupTable(fee));
+    return section('D1结算收费产品', D1.d1FeeGroupTable(fee));
   }
   if (name === '外卡') {
     const schema = D1.PRODUCT_SCHEMA['外卡'];
@@ -132,23 +134,24 @@ D1.signProductSections = function (names = D1.signProducts(), kind = D1.state.si
 D1.openAgreementNames = function (names = D1.openProducts()) {
   return names.map(D1.agreementName);
 };
+D1.displayProducts = function (names) { return names.map(D1.productDisplayName).join('、'); };
 D1.renderCspMessage = function () {
   const isChange = D1.state.signType === 'change';
   const names = D1.signProducts();
-  const product = names.join('、');
+  const product = D1.displayProducts(names);
   const title = isChange ? '费率信息变更待签署协议' : `${product}产品开通待签署协议`;
   const detail = isChange ? '您的费率信息变更申请已通过，请重新签署协议' : `您的【${product}】产品开通申请已通过，请签署协议`;
   const content = `<div class="desktop-page-title csp-message-title"><h2>消息详情</h2><button class="button button-secondary" data-go="mobile-workorders">返回</button></div>
     <section class="csp-message-body"><h3>${title}</h3><time>2026-11-23 11:09:15</time>
       <p>${detail} <button class="link" data-action="open-sign-entry">点击查看</button></p>
       ${isChange ? '' : `<p>下级机构${product}产品费率默认与一级机构一致，如有需要，请您及时修改下级机构的${product}产品费率。</p>`}</section>`;
-  return D1.cspShell('system', content);
+  return D1.cspShell(content, { panel: false, username: '曹县億柯凯瑞箱包店', tabs: [['首页', 'mobile-entry'], ['本机构管理', 'csp-rates'], ['消息中心', 'csp-sign']], activeTab: '消息中心' });
 };
 
 D1.renderCspSign = function () {
   const isChange = D1.state.signType === 'change';
   const names = D1.signProducts();
-  const agreements = isChange ? ['补充协议-D+1结算'] : D1.openAgreementNames(names);
+  const agreements = isChange ? ['D1结算收费产品补充协议'] : D1.openAgreementNames(names);
   const agreementText = agreements.map(name => `<a class="csp-agreement-link" data-action="view-agreement" data-name="${name}">《${name}》</a>`).join('');
   const sections = D1.signProductSections(names);
   const buttonText = { none: '立即签约', signing: '继续签约', failed: '重新签约', signed: '立即签约' }[D1.state.signStatus] || '立即签约';
@@ -157,7 +160,7 @@ D1.renderCspSign = function () {
     <section class="csp-sign-block"><h3 class="csp-sign-confirm-title">请确认以下费率信息并完成签约</h3>
       ${sections}
       <div class="csp-sign-footer center"><button class="button button-primary" data-action="start-sign">${buttonText}</button></div></section>`;
-  return D1.cspShell('standalone', content);
+  return D1.cspShell(content);
 };
 
 /* 天阙封装层签约页：在新标签页打开，签约结果通过本地存储回传给原签约页 */
@@ -165,27 +168,27 @@ D1.renderCspEsign = function () {
   const status = localStorage.getItem('d1-esign-status');
   const statusHtml = status === 'signed' ? '<span class="status-pill status-success">已签约</span>' : status === 'failed' ? '<span class="status-pill status-danger">签约失败</span>' : '<span class="status-pill status-warning">签约中</span>';
   const content = `<div class="sign-success"><div class="success-check">✎</div><h2>天阙封装签约页</h2>
-    <p>当前签约任务：${D1.state.signType === 'change' ? '费率信息变更' : '产品开通'} · ${D1.signProducts().join('、')}</p>
+    <p>当前签约任务：${D1.state.signType === 'change' ? '费率信息变更' : '产品开通'} · ${D1.displayProducts(D1.signProducts())}</p>
     <div class="result-strip"><span>签约主体：<strong>生产测试代理商111</strong></span><span>签约状态：${statusHtml}</span></div>
     <div class="csp-sign-footer center"><button class="button button-primary" data-action="esign-finish">完成签署</button><button class="button button-secondary" data-action="esign-fail">模拟签约失败</button></div>
     <p class="esign-back-tip">签署完成后回到原签约页，点击「已完成签约」查询签约结果。</p></div>`;
-  return D1.cspShell('standalone', content);
+  return D1.cspShell(content);
 };
 
 D1.renderCspComplete = function () {
   const isChange = D1.state.signType === 'change';
   const names = D1.signProducts();
-  const product = names.join('、');
-  const content = `<div class="sign-success"><div class="success-check">✓</div><h2>签约完成</h2><p>${product}产品${isChange ? '费率变更' : '开通'}协议已完成电子签署，系统将自动配置产品权限与签约费率</p><div class="result-strip"><span>签约主体：<strong>生产测试代理商111</strong></span><span>${isChange ? '变更产品' : '开通产品'}：<strong>${product}</strong></span><span>完成时间：<strong>2026-11-23 11:18</strong></span></div><div class="csp-sign-footer center"><button class="button button-primary" data-action="view-agreement" data-name="D+1结算产品补充协议">查看协议</button><button class="button button-primary" data-go="omp-order">查看配置结果</button></div></div>`;
-  return D1.cspShell('complete', content);
+  const product = D1.displayProducts(names);
+  const content = `<div class="sign-success"><div class="success-check">✓</div><h2>签约完成</h2><p>${product}产品${isChange ? '费率变更' : '开通'}协议已完成电子签署，系统将自动配置产品权限与签约费率</p><div class="result-strip"><span>签约主体：<strong>生产测试代理商111</strong></span><span>${isChange ? '变更产品' : '开通产品'}：<strong>${product}</strong></span><span>完成时间：<strong>2026-11-23 11:18</strong></span></div><div class="csp-sign-footer center"><button class="button button-primary" data-action="view-agreement" data-name="D1结算收费产品补充协议">查看协议</button><button class="button button-primary" data-go="omp-order">查看配置结果</button></div></div>`;
+  return D1.cspShell(content);
 };
 
 D1.renderCspArchive = function () {
   const selectable = D1.state.archiveMode;
-  const baseSupplement = ['分账结算业务补充协议', 'T+0即时到账业务补充协议', '线上订单对账补充协议', 'D+1结算产品补充协议'];
-  const selectedAgreements = D1.openAgreementNames(D1.signProducts()).filter(n => !baseSupplement.includes(n) && n !== '补充协议-D+1结算');
+  const baseSupplement = ['分账结算业务补充协议', 'T+0即时到账业务补充协议', '线上订单对账补充协议'];
+  const selectedAgreements = D1.openAgreementNames(D1.signProducts()).filter(n => !baseSupplement.includes(n) && n !== 'D1结算收费产品补充协议');
   const supplement = [...baseSupplement, ...selectedAgreements];
-  if (D1.state.signType === 'change') supplement.push('补充协议-D+1结算');
+  if (D1.state.signType === 'change' || D1.signProducts().includes('D+1结算')) supplement.push('D1结算收费产品补充协议');
   const groups = [
     ['基础类协议', ['收单机构基础合作服务协议', '商户入网基础服务协议']],
     ['补充协议', supplement],
@@ -202,7 +205,7 @@ D1.renderCspArchive = function () {
       const cells = g[1].map(n => `<label class="agreement-cell">${selectable ? `<input type="checkbox" data-agreement-check="${n}" ${D1.state.archiveSelected.includes(n) ? 'checked' : ''}>` : ''} ${n}</label>`).join('');
       return `<section class="agreement-group"><header class="agreement-group-header" data-action="toggle-agreement-group" data-group="${g[0]}"><strong>${collapsed ? '▸' : '▾'} ${g[0]}（${g[1].length}份）</strong></header>${collapsed ? '' : `<div class="agreement-grid">${cells}</div>`}</section>`;
     }).join('')}`;
-  return D1.cspShell('archive', content);
+  return D1.cspShell(content, { panel: 'csp-plain' });
 };
 
 D1.renderOmpList = function () {
@@ -241,18 +244,23 @@ D1.ompDetail = function () {
   const names = D1.openProducts();
   const sections = D1.signProductSections(names, 'open');
   D1.modal('产品开通详情', `<div class="omp-detail-head"><div>机构名称：${D1.ORG}</div><div>机构ID：99751919</div><div>合作经理：若竹</div></div>
-    <div class="omp-detail-sub">申请类型：产品开通 · 本次开通：${names.join('、')}</div>
+    <div class="omp-detail-sub">申请类型：产品开通 · 本次开通：${D1.displayProducts(names)}</div>
     <div class="omp-sign-data">${sections}</div>`, `<button class="button button-primary" data-action="close-modal">确定</button>`, 'modal-lg');
 };
 
 D1.renderOmpRate = function () {
   const fee = D1.currentFee();
+  const d1Matrix = D1.feeMatrix(fee);
   /* 银行账户费率仅库表存储，不在 OMP-机构管理页面展示 */
   const names = D1.signProducts().filter(name => name !== '银行账户');
   const rows = [];
   names.forEach(name => {
     if (name === 'D+1结算') {
-      rows.push(`<tr><td><strong>D+1结算手续费</strong><br><small style="color:#96a1af">次自然日结算</small></td><td><div class="permission-cell"><span class="permission-icon">✓</span><span class="status-pill status-success">已开通</span></div></td><td>${fee.chargeType}</td><td>${fee.rateType || '—'}</td><td><strong style="color:#246bfe">${D1.feeText(fee)}</strong></td><td>${['笔笔收', '节假日收'].includes(fee.chargeType) ? fee.min || '未配置' : '—'}</td><td>${['笔笔收', '节假日收'].includes(fee.chargeType) ? fee.max || '未配置' : '—'}</td><td>2026-11-23 11:20</td><td><button class="link" data-action="rate-history">查看历史</button></td></tr>`);
+      D1.RATE_METHODS.forEach(method => {
+        const group = d1Matrix[method];
+        const empty = D1.groupIsEmpty(group);
+        rows.push(`<tr><td><strong>D1结算收费</strong><br><small style="color:#96a1af">${method} · 次自然日结算</small></td><td><div class="permission-cell"><span class="permission-icon">✓</span><span class="status-pill status-success">已开通</span></div></td><td>${method}</td><td>${empty ? '—' : [Number(group.percentage) > 0 && '百分比', Number(group.fixed) > 0 && '固定值'].filter(Boolean).join('+')}</td><td><strong style="color:#246bfe">${D1.matrixGroupText(group)}</strong></td><td>${Number(group.min) > 0 ? D1.formatFeeNumber(group.min) : '—'}</td><td>${Number(group.max) > 0 ? D1.formatFeeNumber(group.max) : '—'}</td><td>2026-11-23 11:20</td><td><button class="link" data-action="rate-history">查看历史</button></td></tr>`);
+      });
       return;
     }
     const schema = D1.PRODUCT_SCHEMA[name];
@@ -278,13 +286,13 @@ D1.renderOmpOrder = function () {
   const names = D1.signProducts();
   const sections = D1.signProductSections(names);
   const configs = names.flatMap(name => {
-    const label = name === 'D+1结算' ? 'D+1' : name;
-    const summary = name === 'D+1结算' ? `${fee.chargeType} · ${fee.rateType || '—'} · ${D1.feeText(fee)}` : '已按本次签约费率配置';
+    const label = D1.productDisplayName(name);
+    const summary = name === 'D+1结算' ? D1.feeText(fee) : '已按本次签约费率配置';
     return [[`${label} 产品权限`, '已开通', false], [`${label} 签约费率`, summary, false]];
   });
   configs.push(['机构成本', failed ? '配置服务暂不可用，请重试' : '按已确认成本配置完成', failed]);
-  configs.push(['协议归档', isChange ? 'D+1结算产品补充协议' : D1.openAgreementNames(names).join('、'), false]);
-  const content = `<div class="desktop-breadcrumb">机构签约管理 <span>›</span> <strong>产品开通详情</strong></div><section class="desktop-card"><div class="omp-detail-head"><div>机构名称：${D1.ORG}</div><div>机构ID：99751919</div><div>合作经理：若竹</div></div><div class="omp-detail-sub">申请类型：${isChange ? '费率信息变更' : '产品开通'} · 本次${isChange ? '变更' : '开通'}：${names.join('、')} · <span class="${failed ? 'text-danger' : 'text-success'}">${failed ? '部分配置失败' : '工单已完成'}</span></div><div class="omp-sign-data">${sections}</div></section>
+  configs.push(['协议归档', isChange ? 'D1结算收费产品补充协议' : D1.openAgreementNames(names).join('、'), false]);
+  const content = `<div class="desktop-breadcrumb">机构签约管理 <span>›</span> <strong>产品开通详情</strong></div><section class="desktop-card"><div class="omp-detail-head"><div>机构名称：${D1.ORG}</div><div>机构ID：99751919</div><div>合作经理：若竹</div></div><div class="omp-detail-sub">申请类型：${isChange ? '费率信息变更' : '产品开通'} · 本次${isChange ? '变更' : '开通'}：${D1.displayProducts(names)} · <span class="${failed ? 'text-danger' : 'text-success'}">${failed ? '部分配置失败' : '工单已完成'}</span></div><div class="omp-sign-data">${sections}</div></section>
     <section class="desktop-card"><div class="desktop-card-title"><h3>自动配置明细</h3><button class="button button-secondary" data-action="refresh-config">重新查询</button></div><div class="config-list">${configs.map(c => `<div class="config-row ${c[2] ? 'failed' : ''}"><span class="config-status-icon">${c[2] ? '!' : '✓'}</span><div class="config-row-content"><strong>${c[0]}</strong><p>${c[1]}</p></div>${c[2] ? '<button class="button button-primary" data-action="retry-config">重试</button>' : '<span class="status-pill status-success">配置成功</span>'}<time class="config-time">2026-11-23 11:20</time></div>`).join('')}</div><div class="table-footnote">${D1.icon('info')}配置失败不改变签约事实；重试仅处理失败项，已成功配置不重复覆盖。</div></section>`;
   return D1.ompShell('机构签约管理', content);
 };
@@ -296,8 +304,8 @@ D1.bankOrgName = function (orgId) { const hit = D1.bankOrgs.find(o => o[0] === o
 D1.renderOmpHistory = function () {
   const fee = D1.currentFee();
   const rows = [
-    ['1', '2026-11-23 11:20', '99751919', D1.bankOrgName('99751919'), '产品开通', `D+1结算：产品权限 未开通 → 已开通；收费方式 ${fee.chargeType}；签约费率 ${D1.feeText(fee)}`, '工单变更'],
-    ['2', '2026-11-23 11:20', '99751919', D1.bankOrgName('99751919'), '费率信息变更', `D+1结算：签约费率 0.38% → ${D1.feeText(fee)}；原费率记录作废`, '工单变更'],
+    ['1', '2026-11-23 11:20', '99751919', D1.bankOrgName('99751919'), '产品开通', `D1结算收费：产品权限 未开通 → 已开通；签约费率 ${D1.feeText(fee)}`, '工单变更'],
+    ['2', '2026-11-23 11:20', '99751919', D1.bankOrgName('99751919'), '费率信息变更', `D1结算收费：签约费率 笔笔收 0.38% → ${D1.feeText(fee)}；原费率记录作废`, '工单变更'],
     ['3', '2025-11-13 16:42', '59373123', D1.bankOrgName('59373123'), '运营手工修改', '智慧营销：签约费率 0.25% → 0.23%', '运营-怼怼']
   ];
   const content = `<div class="desktop-breadcrumb">机构管理 <span>›</span> 合作机构管理 <span>›</span> <strong>历史记录</strong></div>
@@ -314,15 +322,15 @@ D1.renderOmpHistory = function () {
 /* OMP 档案管理-协议归档：签约完成后自动归档 */
 D1.renderOmpArchive = function () {
   const rows = [
-    ['1', '99751919', 'SYSTEM', D1.state.signType === 'change' ? '补充协议-D+1结算' : 'D+1结算产品补充协议', 'D+1结算补充协议', '渠道一部', '随行付支付有限公司', '曹县億柯凯瑞箱包店', '2026-11-23', '2027-11-22', '是', '无', '<span class="status-pill status-success">合作中</span>', '<button class="link" data-action="view-agreement" data-name="D+1结算产品补充协议">详情</button> <button class="link" data-action="download-agreement" data-name="D+1结算产品补充协议">下载</button>'],
-    ['2', '99751919', 'SYSTEM', 'D+1结算产品补充协议（旧版）', 'D+1结算补充协议', '渠道一部', '随行付支付有限公司', '曹县億柯凯瑞箱包店', '2025-06-18', '2026-06-17', '是', '无', '<span class="status-pill status-neutral">已作废</span>', '<button class="link" data-action="view-agreement" data-name="D+1结算产品补充协议">详情</button> <button class="link" data-action="download-agreement" data-name="D+1结算产品补充协议">下载</button>'],
+    ['1', '99751919', 'SYSTEM', 'D1结算收费产品补充协议', 'D1结算收费补充协议', '渠道一部', '随行付支付有限公司', '曹县億柯凯瑞箱包店', '2026-11-23', '2027-11-22', '是', '无', '<span class="status-pill status-success">合作中</span>', '<button class="link" data-action="view-agreement" data-name="D1结算收费产品补充协议">详情</button> <button class="link" data-action="download-agreement" data-name="D1结算收费产品补充协议">下载</button>'],
+    ['2', '99751919', 'SYSTEM', 'D1结算收费产品补充协议（旧版）', 'D1结算收费补充协议', '渠道一部', '随行付支付有限公司', '曹县億柯凯瑞箱包店', '2025-06-18', '2026-06-17', '是', '无', '<span class="status-pill status-neutral">已作废</span>', '<button class="link" data-action="view-agreement" data-name="D1结算收费产品补充协议">详情</button> <button class="link" data-action="download-agreement" data-name="D1结算收费产品补充协议">下载</button>'],
     ['3', '59373123', 'SYSTEM', '国际银行卡收单服务协议', '国际银行卡收单服务协议', '渠道一部', '随行付支付有限公司', '曹县億柯凯瑞箱包店-066', '2025-11-02', '2026-11-01', '是', '无', '<span class="status-pill status-success">合作中</span>', '<button class="link" data-action="view-agreement" data-name="国际银行卡收单服务协议">详情</button> <button class="link" data-action="download-agreement" data-name="国际银行卡收单服务协议">下载</button>'],
     ['4', '59373123', 'SYSTEM', '银行账户服务协议', '银行账户服务协议', '渠道一部', '随行付支付有限公司', '曹县億柯凯瑞箱包店-066', '2025-11-02', '2026-11-01', '是', '无', '<span class="status-pill status-success">合作中</span>', '<button class="link" data-action="view-agreement" data-name="银行账户服务协议">详情</button> <button class="link" data-action="download-agreement" data-name="银行账户服务协议">下载</button>']
   ];
   const content = `<div class="desktop-breadcrumb">档案系统 <span>›</span> 档案管理 <span>›</span> <strong>协议归档</strong></div>
     <section class="desktop-card"><div class="omp-filter-grid">
       <label>机构编号：<input class="desktop-input" placeholder="请输入机构编号"></label>
-      <label>协议类型：<select class="desktop-select"><option>请选择</option><option>D+1结算补充协议</option><option>银行账户服务协议</option><option>国际银行卡收单服务协议</option></select></label>
+      <label>协议类型：<select class="desktop-select"><option>请选择</option><option>D1结算收费补充协议</option><option>银行账户服务协议</option><option>国际银行卡收单服务协议</option></select></label>
       <label>协议状态：<select class="desktop-select"><option>请选择</option><option>合作中</option><option>已作废</option></select></label>
       <label>归档时间：<input class="desktop-input" value="2025-01-01 ~ 2026-12-31" readonly></label>
     </div><div class="omp-filter-actions"><button class="button button-secondary" data-action="omp-reset">重置</button><button class="button button-primary" data-action="omp-query">查询</button><span style="flex:1"></span><button class="button button-secondary" data-action="upload-agreement">上传协议</button><button class="button button-secondary" data-action="omp-export">导出</button></div></section>
