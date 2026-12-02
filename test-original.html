@@ -17,6 +17,20 @@ frame.addEventListener('load', () => {
       const setVal = (sel, v) => { const el = d.querySelector(sel); if (!el) throw new Error('not found: ' + sel); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
       const html = () => d.body.innerHTML;
 
+      // 0 两个签约确认页具有独立导航、路由和费率展示
+      ok('签约导航区分开通与变更', d.querySelector('#prototype-nav [data-go="csp-agreement"]')?.textContent.includes('机构产品开通协议签约确认页') && d.querySelector('#prototype-nav [data-go="csp-agreement-change"]')?.textContent.includes('费率信息变更签约确认页'));
+      w.D1.go('csp-agreement-change');
+      await wait(100);
+      const changeTitles = Array.from(d.querySelectorAll('.sign-fee-card-head strong')).map(node => node.textContent);
+      ok('变更签约独立路由', w.D1.state.route === 'csp-agreement-change' && w.D1.state.signType === 'change');
+      ok('变更签约卡片标题改为笔笔收、节假日', JSON.stringify(changeTitles) === JSON.stringify(['笔笔收', '节假日']));
+      ok('变更签约导航当前项', d.querySelector('#prototype-nav .nav-item.active')?.dataset.go === 'csp-agreement-change');
+      w.D1.go('csp-agreement');
+      await wait(100);
+      ok('产品开通签约独立路由', w.D1.state.route === 'csp-agreement' && w.D1.state.signType === 'open');
+      ok('产品开通签约仍展示完整费率', d.querySelectorAll('.d1-flat-table tbody tr').length === 9 && d.querySelectorAll('.sign-change-table').length === 0);
+      ok('产品开通签约导航当前项', d.querySelector('#prototype-nav .nav-item.active')?.dataset.go === 'csp-agreement');
+
       // 1 开通填写页
       click('[data-go="mobile-open"]');
       await wait(150);
@@ -117,22 +131,30 @@ frame.addEventListener('load', () => {
       ok('变更提示不含接口要求', !html().includes('接口拦截分账'));
       ok('变更页无不收费', !html().includes('不收费'));
 
-      // 7 变更提交红线
+      // 7 变更提交：D1 不涉及低费率红线，无审批材料上传，直接进入审批
       setVal('input[data-open-rate-method="笔笔收"][data-open-rate-key="percentage"]', '0.22');
       click('[data-action="submit-fee"][data-kind="change"]');
-      await wait(150);
-      ok('变更红线弹窗', html().includes('笔笔收 百分比费率'));
-      const up = d.querySelector('[data-action="upload-pfee-material"]');
-      if (up) { up.click(); await wait(100); }
-      click('[data-action="redline-confirm"]');
       await wait(600);
-      ok('补传后进入变更审批页', Boolean(d.querySelector('[data-action="approve"][data-kind="change"]')));
+      ok('无红线弹窗', !d.querySelector('.std-redline-sheet'));
+      ok('0.22 直接进入变更审批页', Boolean(d.querySelector('[data-action="approve"][data-kind="change"]')));
 
       // 8 变更签约
       click('[data-action="approve"][data-kind="change"]');
       await wait(700);
       const viewEntry2 = d.querySelector('[data-action="open-sign-entry"]') || d.querySelector('[data-go="csp-agreement"]');
       if (viewEntry2) { viewEntry2.click(); await wait(200); }
+      // 8a 变更签约确认页：费率信息变更前后对比，仅展示变更项
+      ok('变更签约对比表存在', d.querySelectorAll('.sign-change-table').length === 1);
+      ok('变更签约仅展示变更项', d.querySelectorAll('.sign-change-table tbody tr').length === 1);
+      ok('变更签约变更前 0.30%', html().includes('0.30%'));
+      ok('变更签约变更后高亮 0.22%', Boolean(d.querySelector('.sign-change-table td.sign-change-new')) && html().includes('0.22%'));
+      ok('变更签约对比表头', html().includes('变更前') && html().includes('变更后'));
+      click('.sign-fee-card-head');
+      await wait(100);
+      ok('变更卡片可收起', Boolean(d.querySelector('.sign-fee-card.collapsed')));
+      click('.sign-fee-card-head');
+      await wait(100);
+      ok('变更卡片可展开', !d.querySelector('.sign-fee-card.collapsed'));
       click('[data-action="start-sign"]');
       await wait(200);
       // 费率变更签约前有提醒弹窗
@@ -161,7 +183,10 @@ frame.addEventListener('load', () => {
       ok('下级费率全部可编辑', Array.from(subRateInputs).every(input => !input.disabled && !input.readOnly));
       ok('下级费率 D1 两行', d.querySelectorAll('.sub-rate-d1-row').length === 2);
       ok('下级费率每行 8 项', Array.from(d.querySelectorAll('.sub-rate-d1-row')).every(row => row.querySelectorAll('input').length === 8));
-      ok('下级费率收费方式完整', html().includes('笔笔收') && html().includes('节假日收'));
+      ok('下级费率不设收费方式列', !d.querySelector('.sub-rate-table thead').textContent.includes('收费方式'));
+      const d1Names = Array.from(d.querySelectorAll('.sub-rate-d1-row')).map(row => row.querySelector('td').textContent);
+      ok('产品类型名称直接标明笔笔收/节假日收', JSON.stringify(d1Names) === JSON.stringify(['D1结算收费（笔笔收）', 'D1结算收费（节假日收）']));
+      ok('D1行与其他产品行单元格对齐', Array.from(d.querySelectorAll('.sub-rate-table tbody tr')).every(row => row.querySelectorAll('td').length === 9));
       ok('下级费率含固定值费率列', (html().match(/固定值费率\(元\/笔\)/g) || []).length === 2);
       ok('下级费率含结算时间', html().includes('次自然日结算'));
       ok('其他产品表格行未缺失', d.querySelectorAll('.sub-rate-table tbody tr').length === 10);
@@ -188,7 +213,7 @@ frame.addEventListener('load', () => {
       ok('下级费率切换页面后保留', d.querySelector('input[data-subrate-scope="limit"][data-subrate-method="节假日收"][data-subrate-key="fixed"]').value === '0.20');
 
       // 11 全部 CSP 页面统一导航：顶栏 + 页签 + 左侧菜单 + 右侧原型导航
-      const cspRoutes = ['csp-sign', 'csp-agreement', 'csp-esign', 'csp-complete', 'csp-archive', 'csp-rates', 'csp-sub-rate'];
+      const cspRoutes = ['csp-sign', 'csp-agreement', 'csp-agreement-change', 'csp-esign', 'csp-complete', 'csp-archive', 'csp-rates', 'csp-sub-rate'];
       for (const route of cspRoutes) {
         w.D1.go(route);
         await wait(100);

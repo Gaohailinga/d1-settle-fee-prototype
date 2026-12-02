@@ -3,8 +3,8 @@ window.D1 = window.D1 || {};
 D1.renderNav = function () {
   const nav = document.getElementById('prototype-nav');
   nav.innerHTML = D1.routes.map(group => `<section class="nav-group"><div class="nav-group-title">${group.group}<span>${group.system}</span></div>${group.items.map(item => `<button class="nav-item ${D1.state.route === item[0] ? 'active' : ''}" data-go="${item[0]}">${D1.icon(item[2])}<span class="nav-item-label">${item[1]}</span>${item[0] === 'mobile-open' || item[0] === 'csp-sign' ? '<span class="nav-item-badge">核心</span>' : ''}</button>`).join('')}</section>`).join('');
-  const openRoutes = ['mobile-entry', 'mobile-open', 'mobile-open-approval'];
-  const changeRoutes = ['mobile-change-entry', 'mobile-change', 'mobile-change-approval'];
+  const openRoutes = ['mobile-entry', 'mobile-open', 'mobile-open-approval', 'csp-agreement'];
+  const changeRoutes = ['mobile-change-entry', 'mobile-change', 'mobile-change-approval', 'csp-agreement-change'];
   const activeFlow = openRoutes.includes(D1.state.route) ? 'open' : changeRoutes.includes(D1.state.route) ? 'change' : '';
   document.querySelectorAll('#business-topnav [data-nav-flow]').forEach(item => {
     const active = item.dataset.navFlow === activeFlow;
@@ -33,8 +33,14 @@ D1.render = function () {
   if (location.hash !== `#${route}`) history.replaceState(null, '', `#${route}`);
 };
 
+D1.syncSignRoute = function (route) {
+  if (route === 'csp-agreement') D1.state.signType = 'open';
+  if (route === 'csp-agreement-change') D1.state.signType = 'change';
+};
+
 D1.go = function (route) {
   if (!D1.meta[route]) return;
+  D1.syncSignRoute(route);
   if (route === 'csp-complete') { D1.state.signed = true; if (D1.applySignedConfiguration) D1.applySignedConfiguration(); }
   if (route === 'mobile-change') { D1.state.changeEditing = false; D1.resetChangeFromEffective(); }
   D1.state.route = route;
@@ -95,19 +101,10 @@ D1.rateMatrixError = function (kind, method, key) {
   if (!new RegExp(`^\\d+(?:\\.\\d{1,${decimals}})?$`).test(value)) return `${label}须不小于 0 且最多 ${decimals} 位小数`;
   const number = Number(value);
   if (key === 'percentage' && number > 100) return '百分比费率不能大于 100%';
-  if (key === 'percentage' && number > 0 && number < 0.2) return '费率值低于成本，请核实后配置！';
   return '';
 };
 D1.rateMatrixLimitViolation = function (kind) {
   return Object.values(D1.rateMatrixFor(kind)).some(group => D1.limitViolation(group));
-};
-D1.rateMatrixLowRateFields = function (kind) {
-  return Object.entries(D1.rateMatrixFor(kind)).flatMap(([method, group]) => {
-    const number = Number(group.percentage);
-    return number > 0 && number < 0.25
-      ? [{ label: `${method} 百分比费率`, value: D1.formatFeeNumber(group.percentage) }]
-      : [];
-  });
 };
 D1.validateRateMatrix = function (kind) {
   let valid = true;
@@ -137,7 +134,6 @@ D1.resetChangeFromEffective = function () {
 D1.openRateMatrix = function () { return D1.rateMatrixFor('open'); };
 D1.openRateError = function (method, key) { return D1.rateMatrixError('open', method, key); };
 D1.openLimitViolation = function () { return D1.rateMatrixLimitViolation('open'); };
-D1.openLowRateFields = function () { return D1.rateMatrixLowRateFields('open'); };
 D1.validateOpenFee = function () { return D1.validateRateMatrix('open'); };
 
 /* 按各产品 schema 校验字段：必填、数值、小数位（% 4 位、元 2 位），允许 0 */
@@ -158,7 +154,6 @@ D1.validateFeeObject = function (fee, prefix, opts = {}) {
     if (types.includes('百分比')) {
       const pattern = /^\d+(?:\.\d{1,4})?$/;
       if (!fee.rate || !pattern.test(fee.rate) || Number(fee.rate) <= 0) error('rate', '');
-      else if (Number(fee.rate) < 0.2) error('rate', '费率值低于成本，请核实后配置！');
     }
     if (types.includes('固定值')) {
       const pattern = /^\d+(?:\.\d{1,2})?$/;
@@ -218,15 +213,14 @@ D1.submitFee = function (kind) {
     });
     if (!valid) return D1.toast('请检查标红字段后再提交', 'error');
     for (const name of D1.state.products) {
+      if (name === 'D+1收费') continue; /* D1结算收费不涉及低费率红线，无审批材料上传 */
       const fee = D1.productFee(name);
-      const low = name === 'D+1收费' ? D1.openLowRateFields() : D1.lowRateFields(name);
+      const low = D1.lowRateFields(name);
       if (low.length && !fee.material) return D1.showRedlineSheet(name, kind);
     }
   } else {
     if (D1.rateMatrixLimitViolation('change')) return D1.showLimitModal();
     if (!D1.validateRateMatrix('change')) return;
-    const low = D1.rateMatrixLowRateFields('change');
-    if (low.length && !D1.state.change.material) return D1.showRedlineSheet('D+1收费', kind);
   }
   /* 改动4：BD 勾选 D+1收费 时判断机构是否已开通 D1，未开通则询问是否一并开通 */
   if (kind === 'open' && D1.state.products.includes('D+1收费') && !D1.state.orgD1Enabled) {
@@ -256,7 +250,7 @@ D1.showPendingOrder = function () {
 };
 
 D1.rejectApproval = function (kind) {
-  D1.modal('驳回申请', `<div class="modal-message"><div class="modal-message-icon">!</div><div><strong>确认驳回本次${kind === 'open' ? '产品开通' : '费率变更'}申请？</strong><p>驳回后原生效配置不变，BD 可修改后重新提交。</p></div></div><div class="modal-field"><label class="required">驳回原因</label><textarea class="desktop-textarea" id="reject-reason" placeholder="请填写具体驳回原因">请补充低费率审批材料后重新提交。</textarea></div>`, `<button class="button button-secondary" data-action="close-modal">取消</button><button class="button button-danger" data-action="confirm-reject" data-kind="${kind}">确认驳回</button>`, 'modal-sm');
+  D1.modal('驳回申请', `<div class="modal-message"><div class="modal-message-icon">!</div><div><strong>确认驳回本次${kind === 'open' ? '产品开通' : '费率变更'}申请？</strong><p>驳回后原生效配置不变，BD 可修改后重新提交。</p></div></div><div class="modal-field"><label class="required">驳回原因</label><textarea class="desktop-textarea" id="reject-reason" placeholder="请填写具体驳回原因">请修改费率信息后重新提交。</textarea></div>`, `<button class="button button-secondary" data-action="close-modal">取消</button><button class="button button-danger" data-action="confirm-reject" data-kind="${kind}">确认驳回</button>`, 'modal-sm');
 };
 
 D1.approve = function (kind) {
@@ -316,28 +310,15 @@ D1.reviewDemo = function (action) {
   const demos = {
     'demo-pending-order': D1.showPendingOrder,
     'demo-open-matrix': () => { D1.state.open.rateMatrix = { '笔笔收': { percentage: '0.38', fixed: '1.00', min: '0.10', max: '5.00' }, '节假日收': { percentage: '0.45', fixed: '1.20', min: '0.20', max: '6.00' } }; D1.render(); },
-    'demo-open-zero': () => { D1.state.open.rateMatrix = D1.createOpenRateMatrix(); D1.state.open.material = false; D1.render(); },
-    'demo-open-low-cost': () => { D1.state.open.rateMatrix = D1.createOpenRateMatrix(); D1.state.open.rateMatrix['笔笔收'].percentage = '0.10'; D1.render(); D1.toast('已填入低于代理成本的 0.10%，请点击提交查看校验', 'warning'); },
-    'demo-low-redline': () => {
-      D1.state.open.rateMatrix = D1.createOpenRateMatrix();
-      D1.state.open.rateMatrix['笔笔收'].percentage = '0.22';
-      D1.state.open.material = false;
-      D1.state.products = [...new Set([...D1.state.products, 'D+1收费'])];
-      D1.showRedlineSheet('D+1收费', 'open');
-    },
-    'demo-change-empty': () => { change.rateMatrix = D1.createOpenRateMatrix(); change.material = false; D1.render(); },
-    'demo-limit-error': () => { change.rateMatrix = { '笔笔收': { percentage: '0.45', fixed: '0', min: '9.00', max: '8.00' }, '节假日收': { percentage: '0', fixed: '0', min: '0', max: '0' } }; change.material = true; D1.render(); D1.toast('已填入保底高于封顶的数据，请点击提交查看弹窗校验', 'warning'); },
-    'demo-change-low-redline': () => {
-      change.rateMatrix = { '笔笔收': { percentage: '0.22', fixed: '0', min: '0', max: '0' }, '节假日收': { percentage: '0', fixed: '0', min: '0', max: '0' } };
-      change.material = false;
-      D1.showRedlineSheet('D+1收费', 'change');
-    },
+    'demo-open-zero': () => { D1.state.open.rateMatrix = D1.createOpenRateMatrix(); D1.render(); },
+    'demo-change-empty': () => { change.rateMatrix = D1.createOpenRateMatrix(); D1.render(); },
+    'demo-limit-error': () => { change.rateMatrix = { '笔笔收': { percentage: '0.45', fixed: '0', min: '9.00', max: '8.00' }, '节假日收': { percentage: '0', fixed: '0', min: '0', max: '0' } }; D1.render(); D1.toast('已填入保底高于封顶的数据，请点击提交查看弹窗校验', 'warning'); },
     'approve-open': () => D1.approve('open'),
     'approve-change': () => D1.approve('change'),
     'reject-open': () => D1.rejectApproval('open'),
     'reject-change': () => D1.rejectApproval('change'),
-    'demo-sign-open': () => { D1.state.signType = 'open'; D1.render(); D1.toast('已切换为产品开通签约'); },
-    'demo-sign-change': () => { D1.state.signType = 'change'; D1.render(); D1.toast('已切换为费率变更签约'); },
+    'demo-sign-open': () => { D1.go('csp-agreement'); D1.toast('已进入产品开通签约确认页'); },
+    'demo-sign-change': () => { D1.go('csp-agreement-change'); D1.toast('已进入费率信息变更签约确认页'); },
     'go-mobile-change-entry': () => D1.go('mobile-change-entry'),
     'go-mobile-change': () => D1.go('mobile-change'),
     'go-omp-order': () => D1.go('omp-order'),
@@ -387,18 +368,16 @@ D1.handleAction = function (action, el) {
     'start-change': () => { D1.state.changeEditing = true; D1.resetChangeFromEffective(); D1.render(); },
     'cancel-change': () => { D1.state.changeEditing = false; D1.resetChangeFromEffective(); D1.render(); },
     'save-draft': () => D1.toast('草稿已保存'),
-    'upload-material': () => { D1.state[kind].material = true; D1.render(); D1.toast('审批材料已上传'); },
-    'remove-material': () => { D1.state[kind].material = false; D1.render(); },
     'upload-pfee-material': () => {
       const name = el.dataset.name;
-      const fee = name === 'D+1收费' ? D1.state[D1.state.redlineKind || 'open'] : D1.productFee(name);
+      const fee = D1.productFee(name);
       fee.material = true;
       D1.render();
       D1.toast('审批邮件截图已上传');
     },
     'remove-pfee-material': () => {
       const name = el.dataset.name;
-      const fee = name === 'D+1收费' ? D1.state[D1.state.redlineKind || 'open'] : D1.productFee(name);
+      const fee = D1.productFee(name);
       fee.material = false;
       D1.render();
     },
@@ -409,7 +388,7 @@ D1.handleAction = function (action, el) {
     },
     'redline-confirm': () => {
       const name = el.dataset.name;
-      const fee = name === 'D+1收费' ? D1.state[D1.state.redlineKind || 'open'] : D1.productFee(name);
+      const fee = D1.productFee(name);
       if (!fee.material) return D1.toast('请先上传审批邮件截图', 'error');
       const kind = D1.state.redlineKind;
       D1.state.redlineFor = '';
@@ -422,7 +401,7 @@ D1.handleAction = function (action, el) {
     'resubmit': () => D1.go(kind === 'open' ? 'mobile-open' : 'mobile-change'),
     'resubmit-change': () => { D1.state.changeApproval = '待负责人审批'; D1.state.rejectReason = ''; D1.render(); D1.toast('费率变更已重新提交，等待负责人审批'); },
     'go-sign': () => { D1.state.signType = kind; D1.go('csp-sign'); },
-    'open-sign-entry': () => { if (D1.state.signed) D1.go('csp-complete'); else D1.go('csp-agreement'); },
+    'open-sign-entry': () => { if (D1.state.signed) D1.go('csp-complete'); else D1.go(D1.state.signType === 'change' ? 'csp-agreement-change' : 'csp-agreement'); },
     'start-sign': D1.startSign,
     'continue-sign': () => { D1.openSignWindow(); D1.showSignConfirm(); },
     'confirm-d1-bundle': () => { D1.closeModal(); D1.state.d1BundleOpen = true; D1.toast('已确认一并开通D1权限，机构签约完成后同时生效'); D1.finishFeeSubmit(D1.state.pendingFeeKind || 'open'); },
@@ -458,6 +437,7 @@ D1.handleAction = function (action, el) {
     'archive-batch': () => { D1.state.archiveMode = true; D1.state.archiveSelected = []; D1.render(); },
     'archive-cancel': () => { D1.state.archiveMode = false; D1.state.archiveSelected = []; D1.render(); },
     'archive-download': () => { const count = D1.state.archiveSelected.length; if (!count) return; D1.state.archiveMode = false; D1.state.archiveSelected = []; D1.render(); D1.toast(`已开始下载 ${count} 份协议`); },
+    'toggle-sign-fee-card': () => { const method = el.dataset.method; const c = D1.state.signChangeCollapsed || (D1.state.signChangeCollapsed = {}); c[method] = !c[method]; D1.render(); },
     'toggle-agreement-group': () => { const group = el.dataset.group; D1.state.archiveCollapsed[group] = !D1.state.archiveCollapsed[group]; D1.render(); },
     'rate-history': () => D1.rateHistory(),
     'refresh-config': () => D1.toast('配置结果已刷新'),
@@ -586,7 +566,7 @@ document.getElementById('reset-demo').addEventListener('click', () => {
     settlementPermission: { d1: true, d1Fee: false },
     openApproval: '待负责人审批', changeApproval: '待负责人审批', signType: 'open', signed: false,
     signStatus: 'none', signUrl: '', signAttempt: 0,
-    archiveMode: false, archiveSelected: [], archiveCollapsed: { '推广合作类协议': true, '其它类型': true }, configFailed: false, redlineFor: '', redlineKind: '', rejectReason: '', route
+    archiveMode: false, archiveSelected: [], archiveCollapsed: { '推广合作类协议': true, '其它类型': true }, configFailed: false, redlineFor: '', redlineKind: '', rejectReason: '', signChangeCollapsed: {}, route
   });
   D1.closeModal(); D1.render(); D1.toast('演示数据已重置');
 });
@@ -601,8 +581,12 @@ document.addEventListener('keydown', event => { if (event.key === 'Escape') D1.c
 window.addEventListener('hashchange', () => {
   const route = location.hash.slice(1).split('?')[0];
   if (!D1.meta[route]) { D1.go('mobile-entry'); return; }
-  if (route !== D1.state.route) { D1.state.route = route; D1.closeModal(); window.scrollTo({ top: 0 }); D1.render(); }
+  if (route !== D1.state.route) { D1.syncSignRoute(route); D1.state.route = route; D1.closeModal(); window.scrollTo({ top: 0 }); D1.render(); }
 });
-const initialRoute = location.hash.slice(1).split('?')[0];
+const initialHash = location.hash.slice(1);
+const initialRoute = initialHash.split('?')[0];
 if (D1.meta[initialRoute]) D1.state.route = initialRoute;
+/* 兼容旧的变更签约直达链接，并统一进入独立的费率变更确认页 */
+if (initialRoute === 'csp-agreement' && new URLSearchParams(initialHash.split('?')[1] || '').get('signType') === 'change') D1.state.route = 'csp-agreement-change';
+D1.syncSignRoute(D1.state.route);
 D1.render();

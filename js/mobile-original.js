@@ -94,8 +94,7 @@ D1.productFeeRows = function (name) {
 
 /* 低于红线审批邮件截图弹窗：1:1 对齐「费率信息变更低于红线补充审批截图页.jpg」——标题含“或者补充材料”、低于限制费率清单、“审批截图”上传区、红色注释与取消/上传并提交双按钮 */
 D1.redlineSheet = function (name, lowFields) {
-  const kind = D1.state.redlineKind || 'open';
-  const fee = name === 'D+1收费' ? D1.state[kind] : D1.productFee(name);
+  const fee = D1.productFee(name);
   return `<div class="std-redline-mask" data-action="redline-backdrop">
     <div class="std-redline-sheet" role="alertdialog" aria-modal="true" aria-labelledby="redline-title">
       <h3 class="std-redline-title" id="redline-title">以下费率低于限制，请提供审批邮件截图或者补充材料</h3>
@@ -125,8 +124,6 @@ D1.renderMobileChangeEdit = function () {
   const fee = D1.state.change;
   const policy = D1.state.profitPolicy || 'none';
   const tabs = ['线下', '线上', '分账', '外卡', '翼支付', '白条分期', '活动费率', '指定/特殊行业', 'D0结算', '智慧营销', '订单支付', '银行账户', 'D1结算收费'];
-  const isD1Low = D1.state.redlineFor === 'D+1收费' && D1.rateMatrixLowRateFields('change').length > 0;
-  const d1Sheet = isD1Low ? D1.redlineSheet('D+1收费', D1.rateMatrixLowRateFields('change')) : '';
   const body = `<div class="std-profit-block">
       <div class="std-profit-label">分润处理要求<span class="req-star">*</span></div>
       <p class="std-profit-note">结算、分润产品不按此分润处理要求执行</p>
@@ -134,7 +131,7 @@ D1.renderMobileChangeEdit = function () {
       <label class="std-radio"><input type="radio" name="profitPolicy" value="none" ${policy === 'none' ? 'checked' : ''}><span class="std-radio-dot"></span>无需处理（从修改成功当日起生效）</label>
     </div>
     ${D1.band('签约费率')}<div class="std-rate-tabs std-rate-tabs-scroll">${tabs.map(t => `<span class="${t === 'D1结算收费' ? 'active' : ''}" data-tab-target="${t}">${t}</span>`).join('')}</div>
-    ${D1.band('D1结算收费')}${D1.rateMatrixRows('change')}${d1Sheet}`;
+    ${D1.band('D1结算收费')}${D1.rateMatrixRows('change')}`;
   const footer = `<button class="std-foot-btn secondary" data-go="mobile-change-entry">返回</button><button class="std-foot-btn primary" data-action="submit-fee" data-kind="change">提交</button>`;
   return D1.phone(D1.ORG, body, footer, 'mobile-change-entry');
 };
@@ -179,22 +176,13 @@ D1.renderMobileForm = function (kind) {
   const ordered = D1.PRODUCTS.filter(n => D1.state.products.includes(n));
   const feeSections = isOpen
     ? ordered.map(name => {
-        if (name === 'D+1收费') {
-          const lowFields = D1.rateMatrixLowRateFields ? D1.rateMatrixLowRateFields('open') : [];
-          const isD1Low = D1.state.redlineFor === 'D+1收费' && lowFields.length > 0;
-          const d1Sheet = isD1Low ? D1.redlineSheet('D+1收费', lowFields) : '';
-          return `${D1.band(D1.productDisplayName(name))}${D1.openFeeRows()}${d1Sheet}`;
-        }
+        if (name === 'D+1收费') return `${D1.band(D1.productDisplayName(name))}${D1.openFeeRows()}`;
         const schema = D1.PRODUCT_SCHEMA[name];
         const low = D1.state.redlineFor === name ? D1.lowRateFields(name) : [];
         const sheet = low.length ? D1.redlineSheet(name, low) : '';
         return `${D1.band(schema.band)}${D1.productFeeRows(name)}${sheet}`;
       }).join('')
-    : `${D1.band('D1结算收费')}${(() => {
-        const isD1Low = D1.state.redlineFor === 'D+1收费' && D1.rateMatrixLowRateFields('change').length > 0;
-        const d1Sheet = isD1Low ? D1.redlineSheet('D+1收费', D1.rateMatrixLowRateFields('change')) : '';
-        return `${D1.rateMatrixRows('change')}${d1Sheet}`;
-      })()}`;
+    : `${D1.band('D1结算收费')}${D1.rateMatrixRows('change')}`;
   const body = `${D1.mobileSteps(0)}
     ${isOpen ? productSection : `${D1.band('签约费率')}<div class="std-rate-tabs"><span>线下</span><span>线上</span><span>分账</span><span>外卡</span><span>翼支付</span><span>白条分期</span><span>D0结算</span><span class="active">D1结算收费</span></div>`}
     ${feeSections}`;
@@ -251,8 +239,7 @@ D1.changeFeeDetail = function (oldFee, newFee) {
     <div class="change-fee-meta">
       ${D1.row('结算时间', `<span class="val">${newFee.settleTime || '次自然日结算'}</span>`)}
     </div>
-    <div class="change-compare-list">${comparison}</div>
-    ${D1.materialBlock(newFee)}`;
+    <div class="change-compare-list">${comparison}</div>`;
 };
 
 /* ============ 审批详情（原 013/016 页版式，底部 驳回 / 通过） ============ */
@@ -295,8 +282,7 @@ D1.renderMobileApproval = function (kind) {
   })).join('');
   const d1FeeSection = isOpen ? `${D1.band('D1结算收费')}
     <div class="std-form">${D1.row('结算时间', '<span class="val">次自然日结算</span>')}</div>
-    <div class="std-form">${d1OpenRows}</div>
-    ${D1.materialBlock(fee)}` : D1.changeFeeDetail(D1.state.effective, fee);
+    <div class="std-form">${d1OpenRows}</div>` : D1.changeFeeDetail(D1.state.effective, fee);
   const body = `${isOpen ? D1.mobileSteps(passed ? 2 : 1) : ''}
     ${rejected && !isOpen ? `<div class="change-reject-banner">驳回原因： ${D1.state.rejectReason || '测试'}</div>` : rejected ? '<div class="std-tip">审批已驳回，请修改后重新提交。</div>' : passed ? '<div class="std-tip">审核通过，请通知机构在 CSP 完成签约。</div>' : ''}
     ${D1.band('机构信息')}

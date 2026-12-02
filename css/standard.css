@@ -229,6 +229,23 @@ body.notes-open .demo-switcher{right:var(--review)}
 .csp-sign-block-item+.csp-sign-block-item{margin-top:25px}
 .csp-sign-block-item .csp-sign-label{margin-bottom:15px}
 .csp-sign-subtable{margin-top:16px}
+/* 费率信息变更签约确认页：费率信息分组卡片 + 变更前后对比表（变更后列高亮） */
+.sign-fee-section{margin:25px 24px 0}
+.sign-fee-title{margin:0;font-size:16px;font-weight:600;line-height:24px;color:#262626}
+.sign-fee-sub{margin:4px 0 18px;font-size:12px;line-height:20px;color:#8c8c8c}
+.sign-fee-card{margin-bottom:18px;border:1px solid #e8e8e8;background:#fff}
+.sign-fee-card-head{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;background:#fafbfc;border-bottom:1px solid #e8e8e8;cursor:pointer;user-select:none}
+.sign-fee-card-head strong{font-size:14px;font-weight:600;color:#262626}
+.sign-fee-toggle{display:flex;align-items:center;gap:6px;font-size:12px;color:#595959}
+.sign-fee-chev{font-size:10px;color:#8c8c8c}
+.sign-fee-card-body{padding:16px 16px 18px}
+.sign-fee-card.collapsed .sign-fee-card-head{border-bottom:0}
+.sign-fee-card.collapsed .sign-fee-card-body{display:none}
+.sign-change-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;line-height:18px;color:#595959}
+.sign-change-table th,.sign-change-table td{box-sizing:border-box;height:40px;padding:0 12px;border:1px solid #e8e8e8;text-align:center;font-weight:400;line-height:18px}
+.sign-change-table th{font-weight:600;color:#262626;background:#f7f8fa}
+.sign-change-table td.sign-change-new{background:#eaf3ff;font-weight:600;color:#1f2d3d}
+.sign-change-empty{margin:4px 0 0;font-size:12px;line-height:20px;color:#8c8c8c}
 .omp-sign-data{margin-top:14px}
 .omp-sign-data .csp-sign-block-item{margin-bottom:18px}
 .omp-sign-data .csp-sign-block-item .csp-sign-label{font-weight:500}

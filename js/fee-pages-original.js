@@ -40,7 +40,7 @@ if (ompRateRoute) ompRateRoute[1] = '机构费率展示';
 D1.meta['csp-sub-rate'] = {
   title: '下级费率设置', context: 'CSP · 机构管理 · 下级机构管理 · 下级费率设置',
   notes: ['按真实「下级机构管理」下级费率设置页复刻可编辑表格。', 'D1结算收费与产品开通字段一致：签约成本与商户签约下限两组均支持笔笔收、节假日收，分别设置百分比费率(%)、固定值费率(元/笔)、保底服务费(元)、封顶服务费(元)，共 16 个输入项。', '结算时间固定为次自然日结算；各值默认 0，百分比最多四位小数、其余最多两位小数，保底/封顶非 0 时封顶值必须大于保底值。'],
-  callout: '其他产品保持原有表格列，不适用固定值费率的字段以 -- 展示；D1结算收费按收费方式分两行配置。',
+  callout: '其他产品保持原有表格列，不适用固定值费率的字段以 -- 展示；D1结算收费不单列收费方式，产品类型直接命名为 D1结算收费（笔笔收）、D1结算收费（节假日收）两行。',
   demos: [['填入D1结算收费示例费率', 'demo-subrate-fill']]
 };
 D1.meta['csp-rates'] = {
@@ -301,15 +301,15 @@ D1.subRateValidation = function () {
 D1.renderCspSubRate = function () {
   const f = D1.subRateD1();
   const input = (scope, method, key, label) => `<input class="sub-rate-input" data-subrate-scope="${scope}" data-subrate-method="${method}" data-subrate-key="${key}" aria-label="${D1.SUB_RATE_SCOPES.find(item => item.key === scope).label} ${method} ${label}" inputmode="decimal" value="${D1.escape(f[scope][method][key])}">`;
-  const standardRow = (className, name, values) => `<tr${className ? ` class="${className}"` : ''}><td>${name}</td><td>--</td><td>${values[0]}</td><td>--</td><td>${values[1]}</td><td>${values[2]}</td><td>${values[3]}</td><td>--</td><td>${values[4]}</td><td>${values[5]}</td></tr>`;
-  const d1Rows = D1.OPEN_RATE_SCHEMA.groups.map((group, index) => {
-    const product = index === 0 ? '<td rowspan="2"><strong>D1结算收费</strong><span class="rate-row-sub">次自然日结算</span></td>' : '';
+  const standardRow = (className, name, values) => `<tr${className ? ` class="${className}"` : ''}><td>${name}</td><td>${values[0]}</td><td>--</td><td>${values[1]}</td><td>${values[2]}</td><td>${values[3]}</td><td>--</td><td>${values[4]}</td><td>${values[5]}</td></tr>`;
+  /* D1结算收费不单列「收费方式」：产品类型名称直接标明笔笔收/节假日收，与其他产品行同样平铺对齐 */
+  const d1Rows = D1.OPEN_RATE_SCHEMA.groups.map(group => {
     const cells = D1.SUB_RATE_SCOPES.flatMap(scope => group.fields.map(field => `<td>${input(scope.key, group.sub, field.key, field.label)}</td>`)).join('');
-    return `<tr class="d1-rate-row sub-rate-d1-row" data-subrate-method-row="${group.sub}">${product}<td class="sub-rate-method">${group.sub}</td>${cells}</tr>`;
+    return `<tr class="d1-rate-row sub-rate-d1-row" data-subrate-method-row="${group.sub}"><td>D1结算收费（${group.sub}）</td>${cells}</tr>`;
   }).join('');
   const content = `<section class="csp-rate-section">
       <div class="csp-rate-section-body"><div class="real-rate-table-wrap"><table class="real-rate-table csp-rate-table sub-rate-table">
-        <thead><tr><th rowspan="2" class="product-col">产品类型</th><th rowspan="2">收费方式</th><th colspan="4">签约成本</th><th colspan="4"><span class="help-dot">1</span>商户签约下限</th></tr><tr><th>百分比费率(%)</th><th>固定值费率(元/笔)</th><th><span class="help-dot">2</span>保底服务费(元)</th><th><span class="help-dot">3</span>封顶服务费(元)</th><th>百分比费率(%)</th><th>固定值费率(元/笔)</th><th><span class="help-dot">2</span>保底服务费(元)</th><th><span class="help-dot">3</span>封顶服务费(元)</th></tr></thead>
+        <thead><tr><th rowspan="2" class="product-col">产品类型</th><th colspan="4">签约成本</th><th colspan="4"><span class="help-dot">1</span>商户签约下限</th></tr><tr><th>百分比费率(%)</th><th>固定值费率(元/笔)</th><th><span class="help-dot">2</span>保底服务费(元)</th><th><span class="help-dot">3</span>封顶服务费(元)</th><th>百分比费率(%)</th><th>固定值费率(元/笔)</th><th><span class="help-dot">2</span>保底服务费(元)</th><th><span class="help-dot">3</span>封顶服务费(元)</th></tr></thead>
         <tbody>
           ${standardRow('', '订单分账服务费', ['0.9900', '0.12', '99999.99', '1.00', '0.12', '99999.99'])}
           ${standardRow('', '订单分账资金管理费', ['0.1000', '--', '--', '0.10', '--', '--'])}
@@ -321,7 +321,7 @@ D1.renderCspSubRate = function () {
           ${standardRow('', 'D0自动定时到账', ['0.0300', '0.00', '--', '0.04', '0.00', '--'])}
           ${d1Rows}
         </tbody></table></div>
-        <div class="sub-rate-d1-legend"><span>D1结算收费：签约成本与商户签约下限均按收费方式完整设置</span><span>结算时间：${f.settleTime}</span></div>
+        <div class="sub-rate-d1-legend"><span>D1结算收费：签约成本与商户签约下限均按笔笔收、节假日收分别完整设置</span><span>结算时间：${f.settleTime}</span></div>
         <div class="sub-rate-footer"><button class="button button-primary sub-rate-save" data-action="save-sub-rate">保 存</button></div>
       </div>
     </section>`;

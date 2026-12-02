@@ -63,6 +63,33 @@ D1.d1FeeGroupTable = function (fee) {
   });
   return D1.signTable(['费率项', '费率值'], rows, 'd1-flat-table', [60, 40]);
 };
+/* 费率信息变更签约确认：与产品开通的完整费率组不同，按「费率信息」分组卡片展示变更前后对比。
+   仅展示本次发生变更的收费方式及费率项，未变更内容不展示；变更后列蓝色高亮，卡片支持收起/展开。 */
+D1.d1ChangeDiffGroups = function () {
+  const oldMatrix = D1.feeMatrix(D1.state.effective);
+  const newMatrix = D1.feeMatrix(D1.state.change);
+  return D1.OPEN_RATE_SCHEMA.groups.map(group => {
+    const rows = group.fields.map(field => {
+      const before = D1.formatFeeNumber(oldMatrix[group.sub][field.key]) || '0.00';
+      const after = D1.formatFeeNumber(newMatrix[group.sub][field.key]) || '0.00';
+      return { label: field.label, unit: field.unit, before, after };
+    }).filter(row => row.before !== row.after);
+    return { method: group.sub, rows };
+  }).filter(group => group.rows.length);
+};
+D1.d1ChangeSignSection = function () {
+  const groups = D1.d1ChangeDiffGroups();
+  const collapsed = D1.state.signChangeCollapsed || {};
+  const cards = groups.map(group => {
+    const isCollapsed = !!collapsed[group.method];
+    const body = group.rows.map((row, index) => `<tr>${index === 0 ? `<td rowspan="${group.rows.length}">D1结算收费</td>` : ''}<td>${row.label}</td><td>${row.before}${row.unit}</td><td class="sign-change-new">${row.after}${row.unit}</td></tr>`).join('');
+    const title = group.method === '节假日收' ? '节假日' : group.method;
+    return `<section class="sign-fee-card${isCollapsed ? ' collapsed' : ''}" data-sign-product="D+1结算">
+      <header class="sign-fee-card-head" data-action="toggle-sign-fee-card" data-method="${group.method}"><strong>${title}</strong><span class="sign-fee-toggle">${isCollapsed ? '展开' : '收起'}<span class="sign-fee-chev">${isCollapsed ? '▾' : '▴'}</span></span></header>
+      <div class="sign-fee-card-body"><table class="sign-change-table"><colgroup><col style="width:24%"><col style="width:26%"><col style="width:25%"><col style="width:25%"></colgroup><thead><tr><th>产品类型</th><th>费率项</th><th>变更前</th><th>变更后</th></tr></thead><tbody>${body}</tbody></table></div></section>`;
+  }).join('');
+  return `<div class="sign-fee-section"><h4 class="sign-fee-title">费率信息</h4><p class="sign-fee-sub">仅展示本次发生变更的产品类型及费率项，未变更内容不展示</p>${cards || '<p class="sign-change-empty">本次费率信息无变更</p>'}</div>`;
+};
 D1.productSignSection = function (name, kind = D1.state.signType) {
   const fee = name === 'D+1结算' ? (kind === 'change' ? D1.state.change : D1.state.open) : D1.productFee(name);
   const section = (label, tables, tags = '') => `<div class="csp-sign-block-item" data-sign-product="${name}" ${tags}><div class="csp-sign-label">${label}</div>${tables}</div>`;
@@ -149,11 +176,11 @@ D1.renderCspMessage = function () {
 };
 
 D1.renderCspSign = function () {
-  const isChange = D1.state.signType === 'change';
+  const isChange = D1.state.route === 'csp-agreement-change';
   const names = D1.signProducts();
   const agreements = isChange ? ['D1结算收费产品补充协议'] : D1.openAgreementNames(names);
   const agreementText = agreements.map(name => `<a class="csp-agreement-link" data-action="view-agreement" data-name="${name}">《${name}》</a>`).join('');
-  const sections = D1.signProductSections(names);
+  const sections = isChange ? D1.d1ChangeSignSection() : D1.signProductSections(names);
   const buttonText = { none: '立即签约', signing: '继续签约', failed: '重新签约', signed: '立即签约' }[D1.state.signStatus] || '立即签约';
   const content = `<div class="sign-page-title">签署协议——线上电子签约，完成后可下载电子协议，快速方便</div>
     <p class="csp-sign-cause">由于贵司${isChange ? '费率信息变更' : '产品开通'}申请已通过，${agreementText}需重新签署</p>
@@ -244,7 +271,7 @@ D1.ompDetail = function () {
   const names = D1.openProducts();
   const sections = D1.signProductSections(names, 'open');
   D1.modal('产品开通详情', `<div class="omp-detail-head"><div>机构名称：${D1.ORG}</div><div>机构ID：99751919</div><div>合作经理：若竹</div></div>
-    <div class="omp-detail-sub">申请类型：产品开通 · 本次开通：${D1.displayProducts(names)}</div>
+    <div class="omp-detail-sub">申请类型：产品开通</div>
     <div class="omp-sign-data">${sections}</div>`, `<button class="button button-primary" data-action="close-modal">确定</button>`, 'modal-lg');
 };
 
@@ -292,7 +319,7 @@ D1.renderOmpOrder = function () {
   });
   configs.push(['机构成本', failed ? '配置服务暂不可用，请重试' : '按已确认成本配置完成', failed]);
   configs.push(['协议归档', isChange ? 'D1结算收费产品补充协议' : D1.openAgreementNames(names).join('、'), false]);
-  const content = `<div class="desktop-breadcrumb">机构签约管理 <span>›</span> <strong>产品开通详情</strong></div><section class="desktop-card"><div class="omp-detail-head"><div>机构名称：${D1.ORG}</div><div>机构ID：99751919</div><div>合作经理：若竹</div></div><div class="omp-detail-sub">申请类型：${isChange ? '费率信息变更' : '产品开通'} · 本次${isChange ? '变更' : '开通'}：${D1.displayProducts(names)} · <span class="${failed ? 'text-danger' : 'text-success'}">${failed ? '部分配置失败' : '工单已完成'}</span></div><div class="omp-sign-data">${sections}</div></section>
+  const content = `<div class="desktop-breadcrumb">机构签约管理 <span>›</span> <strong>产品开通详情</strong></div><section class="desktop-card"><div class="omp-detail-head"><div>机构名称：${D1.ORG}</div><div>机构ID：99751919</div><div>合作经理：若竹</div></div><div class="omp-detail-sub">申请类型：${isChange ? '费率信息变更' : '产品开通'} · <span class="${failed ? 'text-danger' : 'text-success'}">${failed ? '部分配置失败' : '工单已完成'}</span></div><div class="omp-sign-data">${sections}</div></section>
     <section class="desktop-card"><div class="desktop-card-title"><h3>自动配置明细</h3><button class="button button-secondary" data-action="refresh-config">重新查询</button></div><div class="config-list">${configs.map(c => `<div class="config-row ${c[2] ? 'failed' : ''}"><span class="config-status-icon">${c[2] ? '!' : '✓'}</span><div class="config-row-content"><strong>${c[0]}</strong><p>${c[1]}</p></div>${c[2] ? '<button class="button button-primary" data-action="retry-config">重试</button>' : '<span class="status-pill status-success">配置成功</span>'}<time class="config-time">2026-11-23 11:20</time></div>`).join('')}</div><div class="table-footnote">${D1.icon('info')}配置失败不改变签约事实；重试仅处理失败项，已成功配置不重复覆盖。</div></section>`;
   return D1.ompShell('机构签约管理', content);
 };
@@ -341,6 +368,7 @@ D1.renderOmpArchive = function () {
 D1.desktopRenderers = {
   'csp-sign': D1.renderCspMessage,
   'csp-agreement': D1.renderCspSign,
+  'csp-agreement-change': D1.renderCspSign,
   'csp-esign': D1.renderCspEsign,
   'csp-complete': D1.renderCspComplete,
   'csp-archive': D1.renderCspArchive,
