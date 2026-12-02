@@ -222,10 +222,9 @@ D1.submitFee = function (kind) {
     if (D1.rateMatrixLimitViolation('change')) return D1.showLimitModal();
     if (!D1.validateRateMatrix('change')) return;
   }
-  /* 改动4：BD 勾选 D+1收费 时判断机构是否已开通 D1，未开通则询问是否一并开通 */
+  /* D1 未开通不再弹窗：勾选页已小字提示，提交直接登记一并开通，签约完成后同时勾选 D1 与 D1结算收费 权限 */
   if (kind === 'open' && D1.state.products.includes('D+1收费') && !D1.state.orgD1Enabled) {
-    D1.state.pendingFeeKind = kind;
-    return D1.showD1BundleModal();
+    D1.state.d1BundleOpen = true;
   }
   D1.finishFeeSubmit(kind);
 };
@@ -241,10 +240,6 @@ D1.finishFeeSubmit = function (kind) {
   setTimeout(() => D1.go(isOpen ? 'mobile-open-approval' : 'mobile-change-approval'), 250);
 };
 
-/* 改动4：机构未开通 D1 时，BD 提交 D+1收费 前的一并开通确认弹窗 */
-D1.showD1BundleModal = function () {
-  D1.modal('是否一并开通D1', `<div class="modal-message"><div class="modal-message-icon">?</div><div><strong>该机构未开通D1，本次是否一并开通D1权限？</strong><p>点击「确认」后，机构签约完成时将同时勾选「D1结算收费」与「D1结算」权限，并完成自动配置。</p></div></div>`, '<button class="button button-secondary" data-action="close-modal">取消</button><button class="button button-primary" data-action="confirm-d1-bundle">确认</button>', 'modal-sm');
-};
 D1.showPendingOrder = function () {
   D1.modal('暂不能发起申请', `<div class="modal-message"><div class="modal-message-icon">!</div><div><strong>当前机构存在未完结的 D+1 工单</strong><p>产品开通工单正在等待负责人审批。为避免重复申请，请待当前工单完结后再发起。</p></div></div><div class="modal-detail"><div class="modal-detail-row"><span>工单类型</span><strong>产品开通</strong></div><div class="modal-detail-row"><span>当前状态</span><strong>待负责人审批</strong></div></div>`, `<button class="button button-secondary" data-action="close-modal">我知道了</button><button class="button button-primary" data-go="mobile-open-approval">查看当前工单</button>`, 'modal-sm');
 };
@@ -404,7 +399,6 @@ D1.handleAction = function (action, el) {
     'open-sign-entry': () => { if (D1.state.signed) D1.go('csp-complete'); else D1.go(D1.state.signType === 'change' ? 'csp-agreement-change' : 'csp-agreement'); },
     'start-sign': D1.startSign,
     'continue-sign': () => { D1.openSignWindow(); D1.showSignConfirm(); },
-    'confirm-d1-bundle': () => { D1.closeModal(); D1.state.d1BundleOpen = true; D1.toast('已确认一并开通D1权限，机构签约完成后同时生效'); D1.finishFeeSubmit(D1.state.pendingFeeKind || 'open'); },
     'confirm-signed': () => {
       const status = localStorage.getItem('d1-esign-status');
       if (status === 'signed') {
@@ -561,7 +555,7 @@ document.getElementById('reset-demo').addEventListener('click', () => {
     productFees: {},
     open: { settleTime: '次自然日结算', chargeType: '笔笔收', rateTypes: [], rate: '0', fixedRate: '0', min: '0', max: '0', material: false, rateMatrix: D1.createOpenRateMatrix() },
     change: { settleTime: '次自然日结算', chargeType: '笔笔收', rateTypes: ['百分比'], rate: '0.35', fixedRate: '0', min: '0', max: '0', material: false, rateMatrix: { '笔笔收': { percentage: '0.35', fixed: '0', min: '0', max: '0' }, '节假日收': { percentage: '0', fixed: '0', min: '0', max: '0' } } },
-    orgD1Enabled: false, d1BundleOpen: false, pendingFeeKind: '',
+    orgD1Enabled: false, d1BundleOpen: false,
     profitPolicy: 'none',
     settlementPermission: { d1: true, d1Fee: false },
     openApproval: '待负责人审批', changeApproval: '待负责人审批', signType: 'open', signed: false,

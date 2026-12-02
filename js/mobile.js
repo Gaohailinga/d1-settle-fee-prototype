@@ -167,8 +167,15 @@ D1.renderMobileForm = function (kind) {
   const isOpen = kind === 'open';
   if (!isOpen) return D1.renderMobileChangeEdit();
   const products = D1.PRODUCTS;
+  const productCell = name => {
+    const checked = D1.state.products.includes(name);
+    /* D1 未开通不再弹窗：勾选 D1结算收费 后在产品下方小字提示，签约完成后同时勾选 D1 与 D1结算收费 权限 */
+    const hint = name === 'D+1收费' && checked && !D1.state.orgD1Enabled
+      ? '<span class="std-product-hint">该机构未开通D1，本次开通将同时开通D1结算</span>' : '';
+    return `<div class="std-product-cell"><label class="std-product ${checked ? 'selected' : ''}"><input type="checkbox" data-product="${name}" ${checked ? 'checked' : ''}><span class="std-check"></span><span>${D1.productDisplayName(name)}</span></label>${hint}</div>`;
+  };
   const productSection = `${D1.band('本次可申请开通产品', isOpen ? `已选 ${D1.state.products.length} 项` : '')}
-    <div class="std-product-grid">${products.map(name => `<label class="std-product ${D1.state.products.includes(name) ? 'selected' : ''}"><input type="checkbox" data-product="${name}" ${D1.state.products.includes(name) ? 'checked' : ''}><span class="std-check"></span><span>${D1.productDisplayName(name)}</span></label>`).join('')}</div>`;
+    <div class="std-product-grid">${products.map(productCell).join('')}</div>`;
   /* 多选兼容：按 D1.PRODUCTS 固定顺序渲染选中产品的费率区（外卡→翼支付→…→D1） */
   const ordered = D1.PRODUCTS.filter(n => D1.state.products.includes(n));
   const feeSections = isOpen

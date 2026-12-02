@@ -132,6 +132,7 @@ body{padding:0;background:#f2f2f2}
 
 .std-product-grid{display:grid;grid-template-columns:1fr 1fr;background:#fff;padding:6px 14px 12px;margin-bottom:8px}
 .std-product{position:relative;display:flex;align-items:center;gap:8px;min-height:60px;color:#2e3135;font-size:14px;cursor:pointer;border-radius:6px;padding:0 6px;margin:0 -6px;transition:background .15s}
+.std-product-hint{font-size:11px;line-height:1.4;color:#d48806;margin:-6px 0 4px 2px}
 .std-product.selected{background:#f0f7f5}
 .std-product.selected>span:last-child{color:#2f6d63;font-weight:500}
 .std-product input{position:absolute;opacity:0;pointer-events:none}

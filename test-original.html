@@ -42,13 +42,11 @@ frame.addEventListener('load', () => {
 
       // 2 权限联动
       setVal('input[data-open-rate-method="笔笔收"][data-open-rate-key="percentage"]', '0.30');
+      const m = d.querySelector('.std-product-hint')?.textContent || '';
+      ok('勾选页小字提示出现', m.includes('该机构未开通D1，本次开通将同时开通D1结算'));
       click('[data-action="submit-fee"][data-kind="open"]');
-      await wait(150);
-      ok('未开通D1弹窗出现', Boolean(d.querySelector('.modal-backdrop')));
-      const m = d.querySelector('.modal-backdrop')?.textContent || '';
-      ok('弹窗文案齐全', m.includes('该机构未开通D1，本次是否一并开通D1权限') && m.includes('「D1结算收费」与「D1结算」'));
-      click('.modal-backdrop [data-action="confirm-d1-bundle"]');
-      await wait(700);
+      await wait(400);
+      ok('未开通D1不再弹窗', !d.querySelector('.modal-backdrop'));
       ok('d1BundleOpen置位', w.D1.state.d1BundleOpen === true);
       ok('提交后进入开通审批页', Boolean(d.querySelector('[data-action="approve"]')));
 
