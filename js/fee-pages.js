@@ -39,8 +39,8 @@ if (ompRateRoute) ompRateRoute[1] = '机构费率展示';
 
 D1.meta['csp-sub-rate'] = {
   title: '下级费率设置', context: 'CSP · 机构管理 · 下级机构管理 · 下级费率设置',
-  notes: ['按真实「下级机构管理」下级费率设置页复刻可编辑表格。', '新增「D1结算收费」产品行，签约成本与商户签约下限两组均支持费率(%)、保底服务费(元)、封顶服务费(元)。', 'D1结算收费各值默认 0，保底/封顶非 0 时封顶值必须大于保底值，保存时统一校验。'],
-  callout: 'D1结算收费在签约成本与商户签约下限两组可分别设置；其他产品行为演示静态数据，与本机构管理费率页口径一致。',
+  notes: ['按真实「下级机构管理」下级费率设置页复刻可编辑表格。', '新增「D1结算收费」产品平铺六行：手续费、保底、封顶分别按笔笔收、节假日收各占一行；签约成本与商户签约下限两组均支持费率(%)、固定值费率(元/笔)、保底服务费(元)、封顶服务费(元)，每行只在对应用途列可编辑，其余列以 -- 占位。', 'D1结算收费各值默认 0，保底/封顶非 0 时封顶值必须大于保底值，保存时统一校验。'],
+  callout: 'D1结算收费六行平铺展示，签约成本与商户签约下限两组可分别设置，与机构费率展示页、OMP 机构费率页口径一致；其他产品行为演示静态数据。',
   demos: [['填入D1结算收费示例费率', 'demo-subrate-fill']]
 };
 D1.meta['csp-rates'] = {
@@ -321,11 +321,20 @@ D1.renderCspSubRate = function () {
   const f = D1.subRateD1();
   const input = (scope, method, key, label) => `<input class="sub-rate-input" data-subrate-scope="${scope}" data-subrate-method="${method}" data-subrate-key="${key}" aria-label="${D1.SUB_RATE_SCOPES.find(item => item.key === scope).label} ${method} ${label}" inputmode="decimal" value="${D1.escape(f[scope][method][key])}">`;
   const standardRow = (className, name, values) => `<tr${className ? ` class="${className}"` : ''}><td>${name}</td><td>${values[0]}</td><td>--</td><td>${values[1]}</td><td>${values[2]}</td><td>${values[3]}</td><td>--</td><td>${values[4]}</td><td>${values[5]}</td></tr>`;
-  /* D1结算收费不单列「收费方式」：产品类型名称直接标明笔笔收/节假日收，与其他产品行同样平铺对齐 */
-  const d1Rows = D1.OPEN_RATE_SCHEMA.groups.map(group => {
-    const cells = D1.SUB_RATE_SCOPES.flatMap(scope => group.fields.map(field => `<td>${input(scope.key, group.sub, field.key, field.label)}</td>`)).join('');
-    return `<tr class="d1-rate-row sub-rate-d1-row" data-subrate-method-row="${group.sub}"><td>D1结算收费（${group.sub}）</td>${cells}</tr>`;
-  }).join('');
+  /* D1结算收费平铺展示：按「手续费 / 保底 / 封顶」拆成独立行，每行只在对应用途列放输入框，
+     其余列以 -- 占位，与机构费率展示页、OMP 机构费率页的六行口径保持一致 */
+  const d1RowTypes = [
+    { suffix: '手续费', keys: ['percentage', 'fixed'] },
+    { suffix: '保底', keys: ['min'] },
+    { suffix: '封顶', keys: ['max'] }
+  ];
+  const d1Rows = D1.OPEN_RATE_SCHEMA.groups.map(group => d1RowTypes.map(type => {
+    const cells = D1.SUB_RATE_SCOPES.map(scope => group.fields.map(field => {
+      if (!type.keys.includes(field.key)) return '<td>--</td>';
+      return `<td>${input(scope.key, group.sub, field.key, field.label)}</td>`;
+    }).join('')).join('');
+    return `<tr class="d1-rate-row sub-rate-d1-row" data-subrate-method-row="${group.sub}" data-subrate-row-type="${type.suffix}"><td>D1结算收费${group.sub}${type.suffix}</td>${cells}</tr>`;
+  }).join('')).join('');
   const topNav = ['首页', '商户管理', '交易数据', '钱包管理', '分润管理', '风控管理', '产品中心', '账号管理', '···'];
   const left = ['进件费率模板管理', '功能配置', '下级机构管理', '推荐机构管理', '办公员管理', '业务员管理'];
   const content = `<section class="csp-rate-section">
@@ -342,7 +351,7 @@ D1.renderCspSubRate = function () {
           ${standardRow('', 'D0自动定时到账', ['0.0300', '0.00', '--', '0.04', '0.00', '--'])}
           ${d1Rows}
         </tbody></table>
-        <div class="sub-rate-d1-legend"><span>D1结算收费：签约成本与商户签约下限均按笔笔收、节假日收分别完整设置</span><span>结算时间：${f.settleTime}</span></div></div>
+        <div class="sub-rate-d1-legend"><span>D1结算收费：按笔笔收、节假日收分别平铺手续费、保底、封顶，签约成本与商户签约下限两组均可编辑</span><span>结算时间：${f.settleTime}</span></div></div>
         <div class="sub-rate-footer"><button class="button button-primary sub-rate-save" data-action="save-sub-rate">保 存</button></div>
       </div>
     </section>`;
