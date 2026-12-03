@@ -15,7 +15,7 @@ D1.state = {
   change: { settleTime: '次自然日结算', chargeType: '笔笔收', rateTypes: ['百分比', '固定值'], rate: '0.45', fixedRate: '1', min: '0', max: '20', material: false, rateMatrix: { '笔笔收': { percentage: '0.45', fixed: '1.00', min: '0', max: '20.00' }, '节假日收': { percentage: '0.50', fixed: '1.20', min: '0', max: '0' } } },
   orgD1Enabled: false,
   /* effective 为当前机构 D+1 已生效配置（演示数据）；变更首屏只读展示，进入编辑时复制到 change */
-  effective: { settleTime: '次自然日结算', chargeType: '笔笔收', rateTypes: ['百分比'], rate: '0.38', fixedRate: '0', min: '0', max: '0', material: false },
+  effective: { settleTime: '次自然日结算', chargeType: '笔笔收', rateTypes: ['百分比'], rate: '0.38', fixedRate: '0', min: '0.10', max: '5.00', material: false, rateMatrix: { '笔笔收': { percentage: '0.38', fixed: '0', min: '0.10', max: '5.00' }, '节假日收': { percentage: '0.45', fixed: '0', min: '0.20', max: '6.00' } } },
   changeEditing: false,
   signChangeCollapsed: {},
   profitPolicy: 'none',

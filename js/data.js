@@ -14,7 +14,7 @@ D1.state = {
   open: { settleTime: '次自然日结算', chargeType: '不收费', rateTypes: [], rate: '0', fixedRate: '0', min: '0', max: '0', material: false, rateMatrix: D1.createOpenRateMatrix() },
   change: { settleTime: '次自然日结算', chargeType: '笔笔收', rateTypes: ['百分比'], rate: '0.35', fixedRate: '0', min: '0', max: '0', material: false },
   /* effective 为当前机构 D+1 已生效配置（演示数据）；变更首屏只读展示，进入编辑时复制到 change */
-  effective: { settleTime: '次自然日结算', chargeType: '笔笔收', rateTypes: ['百分比'], rate: '0.38', fixedRate: '0', min: '0', max: '0', material: false },
+  effective: { settleTime: '次自然日结算', chargeType: '笔笔收', rateTypes: ['百分比'], rate: '0.38', fixedRate: '0', min: '0.10', max: '5.00', material: false, rateMatrix: { '笔笔收': { percentage: '0.38', fixed: '0', min: '0.10', max: '5.00' }, '节假日收': { percentage: '0.45', fixed: '0', min: '0.20', max: '6.00' } } },
   orgD1Enabled: false,
   profitPolicy: 'month1',
   settlementPermission: { d1: true, d1Fee: false },

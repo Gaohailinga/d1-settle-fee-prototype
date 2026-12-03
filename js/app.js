@@ -24,10 +24,28 @@ D1.render = function () {
   if (location.hash !== `#${route}`) history.replaceState(null, '', `#${route}`);
 };
 
+/* 费率变更预填：只读态与编辑态都带入机构当前生效配置（含保底/封顶、节假日收组），
+   深拷贝矩阵，避免编辑时回写污染生效数据。 */
+D1.resetChangeFromEffective = function () {
+  const effective = D1.state.effective || {};
+  const matrix = D1.feeMatrix(effective);
+  const group = matrix[effective.chargeType] || {};
+  D1.state.change = Object.assign({}, D1.state.change, {
+    chargeType: effective.chargeType,
+    rateTypes: [...(effective.rateTypes || [])],
+    rate: group.percentage ?? effective.rate ?? '0',
+    fixedRate: group.fixed ?? effective.fixedRate ?? '0',
+    min: group.min ?? effective.min ?? '0',
+    max: group.max ?? effective.max ?? '0',
+    material: false,
+    rateMatrix: JSON.parse(JSON.stringify(matrix))
+  });
+};
+
 D1.go = function (route) {
   if (!D1.meta[route]) return;
   if (route === 'csp-complete') { D1.state.signed = true; if (D1.applySignedConfiguration) D1.applySignedConfiguration(); }
-  if (route === 'mobile-change') { D1.state.changeEditing = false; Object.assign(D1.state.change, D1.state.effective, { material: false }); }
+  if (route === 'mobile-change') { D1.state.changeEditing = false; D1.resetChangeFromEffective(); }
   D1.state.route = route;
   D1.closeModal();
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -336,8 +354,8 @@ D1.handleAction = function (action, el) {
     'close-order': () => D1.toast('原系统关闭工单流程不在本次演示范围内'),
     'open-order': () => D1.go(el.dataset.orderType || 'mobile-open-approval'),
     'submit-fee': () => D1.submitFee(kind),
-    'start-change': () => { D1.state.changeEditing = true; Object.assign(D1.state.change, D1.state.effective, { material: false }); D1.render(); },
-    'cancel-change': () => { D1.state.changeEditing = false; Object.assign(D1.state.change, D1.state.effective, { material: false }); D1.render(); },
+    'start-change': () => { D1.state.changeEditing = true; D1.resetChangeFromEffective(); D1.render(); },
+    'cancel-change': () => { D1.state.changeEditing = false; D1.resetChangeFromEffective(); D1.render(); },
     'save-draft': () => D1.toast('草稿已保存'),
     'upload-material': () => { D1.state[kind].material = true; D1.render(); D1.toast('审批材料已上传'); },
     'remove-material': () => { D1.state[kind].material = false; D1.render(); },
@@ -427,9 +445,24 @@ document.addEventListener('change', event => {
     const fee = D1.state[el.dataset.feeKind];
     const key = el.dataset.feeKey;
     if (key === 'chargeType') {
-      /* 改动3：收费方式平铺单选；切换时重置费率类型与全部费率值 */
+      /* 收费方式平铺单选；费率变更页带入机构当前该收费方式的生效配置（含保底/封顶），
+         该收费方式当前未配置时才按重置规则清空 */
       fee.chargeType = el.value;
-      fee.rateTypes = []; fee.rate = '0'; fee.fixedRate = '0'; fee.min = '0'; fee.max = '0'; fee.material = false;
+      const effective = D1.state.effective || {};
+      const effGroup = D1.feeMatrix(effective)[el.value] || {};
+      const configured = ['percentage', 'fixed', 'min', 'max'].some(k => Number(effGroup[k]) > 0);
+      if (el.dataset.feeKind === 'change' && configured) {
+        fee.rateTypes = [];
+        if (Number(effGroup.percentage) > 0) fee.rateTypes.push('百分比');
+        if (Number(effGroup.fixed) > 0) fee.rateTypes.push('固定值');
+        fee.rate = effGroup.percentage || '0';
+        fee.fixedRate = effGroup.fixed || '0';
+        fee.min = effGroup.min || '0';
+        fee.max = effGroup.max || '0';
+      } else {
+        fee.rateTypes = []; fee.rate = '0'; fee.fixedRate = '0'; fee.min = '0'; fee.max = '0';
+      }
+      fee.material = false;
       D1.render();
     } else if (key === 'rateType' && el.type === 'checkbox') {
       /* 改动2/3：费率类型平铺多选，固定值与百分比可同时设置；切换不清空另一类型已填值 */
@@ -526,8 +559,10 @@ document.addEventListener('keydown', event => { if (event.key === 'Escape') D1.c
 window.addEventListener('hashchange', () => {
   const route = location.hash.slice(1);
   if (!D1.meta[route]) { D1.go('mobile-entry'); return; }
+  if (route === 'mobile-change') { D1.state.changeEditing = false; D1.resetChangeFromEffective(); }
   if (route !== D1.state.route) { D1.state.route = route; D1.closeModal(); window.scrollTo({ top: 0 }); D1.render(); }
 });
 const initialRoute = location.hash.slice(1);
 if (D1.meta[initialRoute]) D1.state.route = initialRoute;
+if (D1.state.route === 'mobile-change') { D1.state.changeEditing = false; D1.resetChangeFromEffective(); }
 D1.render();

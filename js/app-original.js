@@ -580,6 +580,7 @@ document.addEventListener('keydown', event => { if (event.key === 'Escape') D1.c
 window.addEventListener('hashchange', () => {
   const route = location.hash.slice(1).split('?')[0];
   if (!D1.meta[route]) { D1.go('mobile-entry'); return; }
+  if (route === 'mobile-change') { D1.state.changeEditing = false; D1.resetChangeFromEffective(); }
   if (route !== D1.state.route) { D1.syncSignRoute(route); D1.state.route = route; D1.closeModal(); window.scrollTo({ top: 0 }); D1.render(); }
 });
 const initialHash = location.hash.slice(1);
@@ -588,4 +589,5 @@ if (D1.meta[initialRoute]) D1.state.route = initialRoute;
 /* 兼容旧的变更签约直达链接，并统一进入独立的费率变更确认页 */
 if (initialRoute === 'csp-agreement' && new URLSearchParams(initialHash.split('?')[1] || '').get('signType') === 'change') D1.state.route = 'csp-agreement-change';
 D1.syncSignRoute(D1.state.route);
+if (D1.state.route === 'mobile-change') { D1.state.changeEditing = false; D1.resetChangeFromEffective(); }
 D1.render();
