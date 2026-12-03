@@ -330,7 +330,7 @@ D1.renderMobileApproval = function (kind) {
     ${!isOpen ? '<div class="change-section-caption">签约费率</div>' : ''}
     ${isOpen ? ordered.map(name => name === 'D+1收费' ? d1FeeSection : feeDetail(name, D1.productFee(name))).join('') : d1FeeSection}`;
   let footer = '';
-  if (rejected && !isOpen) footer = `<div class="std-approve-foot change-detail-foot"><button class="std-foot-btn reject" data-go="mobile-workorders">返回</button><button class="std-foot-btn pass" data-action="resubmit-change" data-kind="change">提交</button></div>`;
+  if (rejected && !isOpen) footer = `<div class="std-approve-foot change-detail-foot"><button class="std-foot-btn reject" data-go="mobile-workorders">返回</button><button class="std-foot-btn pass" data-action="resubmit-change" data-kind="change">修改并重新提交</button></div>`;
   else if (rejected) footer = `<div class="std-approve-foot"><button class="std-foot-btn pass" style="flex:1" data-action="resubmit" data-kind="${kind}">修改并重新提交</button></div>`;
   else if (passed) footer = `<div class="std-approve-foot"><button class="std-foot-btn pass" style="flex:1" data-action="go-sign" data-kind="${kind}">前往 CSP 签约</button></div>`;
   else footer = `<div class="std-approve-foot"><button class="std-foot-btn reject" style="flex:1" data-action="reject-approval" data-kind="${kind}">驳回</button><button class="std-foot-btn pass" style="flex:1" data-action="approve" data-kind="${kind}">通过</button></div>`;

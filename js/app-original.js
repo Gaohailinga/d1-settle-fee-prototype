@@ -38,6 +38,15 @@ D1.syncSignRoute = function (route) {
   if (route === 'csp-agreement-change') D1.state.signType = 'change';
 };
 
+/* 驳回后保留本次申请数据进入编辑态；再次提交仍走正常变更校验，保底/封顶保持非必填。 */
+D1.editRejectedChange = function () {
+  D1.state.changeEditing = true;
+  D1.state.route = 'mobile-change';
+  D1.closeModal();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  D1.render();
+};
+
 D1.go = function (route) {
   if (!D1.meta[route]) return;
   D1.syncSignRoute(route);
@@ -233,6 +242,7 @@ D1.submitFee = function (kind) {
 D1.finishFeeSubmit = function (kind) {
   const isOpen = kind === 'open';
   D1.state[isOpen ? 'openApproval' : 'changeApproval'] = '待负责人审批';
+  D1.state.rejectReason = '';
   D1.state.signed = false;
   D1.state.signStatus = 'none';
   localStorage.removeItem('d1-esign-status');
@@ -399,7 +409,7 @@ D1.handleAction = function (action, el) {
     'reject-approval': () => D1.rejectApproval(kind),
     'confirm-reject': () => { const reason = document.getElementById('reject-reason').value.trim(); if (!reason) return D1.toast('请填写驳回原因', 'error'); D1.state.rejectReason = reason; D1.state[kind === 'open' ? 'openApproval' : 'changeApproval'] = '审批驳回'; D1.closeModal(); D1.render(); D1.toast('申请已驳回', 'warning'); },
     'resubmit': () => D1.go(kind === 'open' ? 'mobile-open' : 'mobile-change'),
-    'resubmit-change': () => { D1.state.changeApproval = '待负责人审批'; D1.state.rejectReason = ''; D1.render(); D1.toast('费率变更已重新提交，等待负责人审批'); },
+    'resubmit-change': D1.editRejectedChange,
     'go-sign': () => { D1.state.signType = kind; D1.go('csp-sign'); },
     'open-sign-entry': () => { if (D1.state.signed) D1.go('csp-complete'); else D1.go(D1.state.signType === 'change' ? 'csp-agreement-change' : 'csp-agreement'); },
     'start-sign': D1.startSign,

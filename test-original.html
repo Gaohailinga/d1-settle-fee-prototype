@@ -175,6 +175,59 @@ frame.addEventListener('load', () => {
       ok('审批页含 0.22', html().includes('0.22'));
       ok('审批页保底封顶非必填', Array.from(d.querySelectorAll('.change-compare-line span:first-child')).filter(e => /保底值|封顶值/.test(e.textContent)).every(e => !e.classList.contains('req')));
 
+      // 9A 变更驳回后返回编辑，保底封顶保持非必填，重新提交仍执行其他必填校验
+      const rejectedRateBefore = w.D1.state.change.rateMatrix['笔笔收'].percentage;
+      const effectiveRateBefore = w.D1.state.effective.rateMatrix['笔笔收'].percentage;
+      w.D1.state.changeApproval = '待负责人审批';
+      w.D1.state.route = 'mobile-change-approval';
+      w.D1.render();
+      await wait(150);
+      click('.std-foot-btn.reject');
+      await wait(150);
+      d.querySelector('#reject-reason').value = '请核对变更费率后重新提交';
+      click('[data-action="confirm-reject"]');
+      await wait(200);
+      ok('费率变更驳回状态', w.D1.state.changeApproval === '审批驳回');
+      ok('驳回页提供修改并重新提交入口', d.querySelector('[data-action="resubmit-change"]')?.textContent === '修改并重新提交');
+      click('[data-action="resubmit-change"]');
+      await wait(200);
+      ok('驳回后返回费率编辑页', w.D1.state.route === 'mobile-change' && w.D1.state.changeEditing);
+      ok('驳回后保留本次费率数据', w.D1.state.change.rateMatrix['笔笔收'].percentage === rejectedRateBefore);
+      for (const key of ['min', 'max']) {
+        d.querySelectorAll(`[data-rate-kind="change"][data-open-rate-key="${key}"]`).forEach(input => {
+          input.value = '';
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+      }
+      await wait(100);
+      ok('驳回后保底封顶空值不写校验错误', Object.keys(w.D1.state.change.rateMatrix).every(method =>
+        w.D1.rateMatrixError('change', method, 'min') === '' && w.D1.rateMatrixError('change', method, 'max') === ''));
+      click('[data-action="submit-fee"][data-kind="change"]');
+      await wait(250);
+      ok('保底封顶为空仍可重新提交审批', w.D1.state.route === 'mobile-change-approval' && w.D1.state.changeApproval === '待负责人审批');
+      ok('重新提交后清除旧驳回原因', w.D1.state.rejectReason === '');
+      ok('驳回重提不提前修改生效费率', w.D1.state.effective.rateMatrix['笔笔收'].percentage === effectiveRateBefore);
+      click('.std-foot-btn.reject');
+      await wait(150);
+      d.querySelector('#reject-reason').value = '再次驳回验证必填';
+      click('[data-action="confirm-reject"]');
+      await wait(200);
+      click('[data-action="resubmit-change"]');
+      await wait(200);
+      const requiredRate = d.querySelector('[data-rate-kind="change"][data-open-rate-key="percentage"]');
+      requiredRate.value = '';
+      requiredRate.dispatchEvent(new Event('input', { bubbles: true }));
+      await wait(80);
+      click('[data-action="submit-fee"][data-kind="change"]');
+      await wait(150);
+      ok('驳回重提仍校验其他必填项', w.D1.state.route === 'mobile-change' && d.querySelector('[data-field="change-笔笔收-percentage"]').classList.contains('has-error'));
+      w.D1.resetChangeFromEffective();
+      w.D1.state.changeApproval = '待负责人审批';
+      w.D1.state.rejectReason = '';
+      w.D1.state.route = 'mobile-change-approval';
+      w.D1.render();
+      await wait(150);
+
       // 10 下级费率设置：两组完整矩阵均可编辑
       w.D1.go('csp-sub-rate');
       await wait(150);
