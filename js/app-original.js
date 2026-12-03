@@ -313,7 +313,12 @@ D1.reviewDemo = function (action) {
     'reject-open': () => D1.rejectApproval('open'),
     'reject-change': () => D1.rejectApproval('change'),
     'demo-sign-open': () => { D1.go('csp-agreement'); D1.toast('已进入产品开通签约确认页'); },
-    'demo-sign-change': () => { D1.go('csp-agreement-change'); D1.toast('已进入费率信息变更签约确认页'); },
+    'demo-sign-change': () => {
+      D1.state.signType = 'change';
+      D1.state.effective = Object.assign({}, D1.state.effective, { rateMatrix: { '笔笔收': { percentage: '0.38', fixed: '0', min: '0.00', max: '0.00' }, '节假日收': { percentage: '0.40', fixed: '0.50', min: '0.00', max: '0.00' } } });
+      D1.state.change = Object.assign({}, D1.state.change, { rateMatrix: { '笔笔收': { percentage: '0.32', fixed: '0', min: '0.10', max: '8888.88' }, '节假日收': { percentage: '0.36', fixed: '0.50', min: '0.10', max: '8888.88' } } });
+      D1.go('csp-agreement-change'); D1.toast('已进入费率信息变更签约确认页');
+    },
     'go-mobile-change-entry': () => D1.go('mobile-change-entry'),
     'go-mobile-change': () => D1.go('mobile-change'),
     'go-omp-order': () => D1.go('omp-order'),

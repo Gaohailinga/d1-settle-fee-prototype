@@ -23,7 +23,7 @@ frame.addEventListener('load', () => {
       await wait(100);
       const changeTitles = Array.from(d.querySelectorAll('.sign-fee-card-head strong')).map(node => node.textContent);
       ok('变更签约独立路由', w.D1.state.route === 'csp-agreement-change' && w.D1.state.signType === 'change');
-      ok('变更签约卡片标题改为笔笔收、节假日', JSON.stringify(changeTitles) === JSON.stringify(['笔笔收', '节假日']));
+      ok('变更签约卡片标题改为笔笔收、节假日收', JSON.stringify(changeTitles) === JSON.stringify(['笔笔收', '节假日收']));
       ok('变更签约导航当前项', d.querySelector('#prototype-nav .nav-item.active')?.dataset.go === 'csp-agreement-change');
       w.D1.go('csp-agreement');
       await wait(100);

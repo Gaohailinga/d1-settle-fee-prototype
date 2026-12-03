@@ -52,16 +52,41 @@ D1.signTable = function (headers, rows, extraClass = '', colWidths = null) {
 /* D+1 完整费率组：独立签约页与《D1结算收费产品补充协议》共用同一填充口径。
    不收费时费率类型/费率值/保底/封顶以「/」占位并注明不收费；保底/封顶仅百分比适用，未配置或为 0 时填「/」。 */
 D1.d1FeeGroupTable = function (fee) {
-  const headers = ['结算时间', '收费方式', '费率类型', '费率值', '保底（元）', '封顶（元）'];
+  const matrix = D1.feeMatrix(fee);
   const settleTime = fee.settleTime || '次自然日结算';
-  if (fee.chargeType === '不收费') {
-    const table = D1.signTable(headers, [[settleTime, '不收费', '/', '/', '/', '/']]);
-    return `${table}<p class="csp-sign-note">不收费：费率类型、费率值、保底、封顶以「/」展示，与协议填充口径一致。</p>`;
-  }
-  const isPercent = fee.rateType === '百分比';
-  const limit = value => (value !== '' && value != null && Number(value) > 0) ? D1.rawValue(value) : '/';
-  const row = [settleTime, fee.chargeType, fee.rateType || '/', D1.feeText(fee), isPercent ? limit(fee.min) : '/', isPercent ? limit(fee.max) : '/'];
-  return D1.signTable(headers, [row]);
+  const rows = [['结算时间', settleTime]];
+  D1.OPEN_RATE_SCHEMA.groups.forEach(g => {
+    g.fields.forEach(f => {
+      rows.push([`${g.sub} ${f.label}（${f.unit}）`, D1.rawValue(matrix[g.sub][f.key]) || '0']);
+    });
+  });
+  return D1.signTable(['费率项', '费率值'], rows, 'd1-flat-table', [60, 40]);
+};
+/* 费率信息变更签约确认：按收费方式分组卡片展示变更前后对比，仅展示发生变更的费率项，未变更内容不展示。 */
+D1.d1ChangeDiffGroups = function () {
+  const oldMatrix = D1.feeMatrix(D1.state.effective);
+  const newMatrix = D1.feeMatrix(D1.state.change);
+  return D1.OPEN_RATE_SCHEMA.groups.map(group => {
+    const rows = group.fields.map(field => {
+      const before = D1.formatFeeNumber(oldMatrix[group.sub][field.key]) || '0.00';
+      const after = D1.formatFeeNumber(newMatrix[group.sub][field.key]) || '0.00';
+      return { label: field.label, unit: field.unit, before, after };
+    }).filter(row => row.before !== row.after);
+    return { method: group.sub, rows };
+  }).filter(group => group.rows.length);
+};
+D1.d1ChangeSignSection = function () {
+  const groups = D1.d1ChangeDiffGroups();
+  const collapsed = D1.state.signChangeCollapsed || {};
+  const cards = groups.map(group => {
+    const isCollapsed = !!collapsed[group.method];
+    const body = group.rows.map((row, index) => `<tr>${index === 0 ? `<td rowspan="${group.rows.length}">D1结算收费</td>` : ''}<td>${row.label}</td><td>${row.before}${row.unit}</td><td class="sign-change-new">${row.after}${row.unit}</td></tr>`).join('');
+    const title = group.method;
+    return `<section class="sign-fee-card${isCollapsed ? ' collapsed' : ''}" data-sign-product="D+1结算">
+      <header class="sign-fee-card-head" data-action="toggle-sign-fee-card" data-method="${group.method}"><strong>${title}</strong><span class="sign-fee-toggle">${isCollapsed ? '展开' : '收起'}<span class="sign-fee-chev">${isCollapsed ? '▾' : '▴'}</span></span></header>
+      <div class="sign-fee-card-body"><table class="sign-change-table"><colgroup><col style="width:24%"><col style="width:26%"><col style="width:25%"><col style="width:25%"></colgroup><thead><tr><th>产品类型</th><th>费率项</th><th>变更前</th><th>变更后</th></tr></thead><tbody>${body}</tbody></table></div></section>`;
+  }).join('');
+  return `<div class="sign-fee-section"><h4 class="sign-fee-title">费率信息</h4><p class="sign-fee-sub">仅展示本次发生变更的产品类型及费率项，未变更内容不展示</p>${cards || '<p class="sign-change-empty">本次费率信息无变更</p>'}</div>`;
 };
 D1.productSignSection = function (name, kind = D1.state.signType) {
   const fee = name === 'D+1结算' ? (kind === 'change' ? D1.state.change : D1.state.open) : D1.productFee(name);
@@ -141,22 +166,23 @@ D1.renderCspMessage = function () {
   const product = D1.displayProducts(names);
   const content = `<div class="desktop-page-title csp-message-title"><h2>消息详情</h2><button class="button button-secondary" data-go="mobile-workorders">返回</button></div>
     <section class="csp-message-body"><h3>${isChange ? '费率信息变更待签署协议' : `${product}产品开通待签署协议`}</h3><time>2026-11-23 11:09:15</time>
-      <p>您的${isChange ? 'D1结算收费费率信息变更' : `${product}产品开通`}申请已通过，请签署协议 <button class="link" data-go="csp-agreement">点击查看</button></p>
+      <p>您的${isChange ? 'D1结算收费费率信息变更' : `${product}产品开通`}申请已通过，请签署协议 <button class="link" data-go="${isChange ? 'csp-agreement-change' : 'csp-agreement'}">点击查看</button></p>
       <p>下级机构${product}产品费率默认与一级机构一致，如有需要，请您及时修改下级机构的${product}产品费率。</p></section>`;
   return D1.cspShell('system', content);
 };
 
 D1.renderCspSign = function () {
-  const isChange = D1.state.signType === 'change';
+  const isChange = D1.state.route === 'csp-agreement-change' || D1.state.signType === 'change';
   const names = D1.signProducts();
   const agreements = isChange ? ['D1结算收费产品补充协议'] : D1.openAgreementNames(names);
   const agreementText = agreements.map(name => `<a class="csp-agreement-link" data-action="view-agreement" data-name="${name}">《${name}》</a>`).join('');
-  const sections = D1.signProductSections(names);
+  const sections = isChange ? D1.d1ChangeSignSection() : D1.signProductSections(names);
+  const buttonText = { none: '立即签约', signing: '继续签约', failed: '重新签约', signed: '立即签约' }[D1.state.signStatus] || '立即签约';
   const content = `<div class="sign-page-title">签署协议——线上电子签约，完成后可下载电子协议，快速方便</div>
     <p class="csp-sign-cause">由于贵司${isChange ? '费率信息变更' : '产品开通'}申请已通过，${agreementText}需重新签署</p>
     <section class="csp-sign-block"><h3 class="csp-sign-confirm-title">请确认以下费率信息并完成签约</h3>
       ${sections}
-      <div class="csp-sign-footer center"><button class="button button-primary" data-action="start-sign">立即签约</button></div></section>`;
+      <div class="csp-sign-footer center"><button class="button button-primary" data-action="start-sign">${buttonText}</button></div></section>`;
   return D1.cspShell('standalone', content);
 };
 
@@ -273,6 +299,7 @@ D1.renderOmpOrder = function () {
 D1.desktopRenderers = {
   'csp-sign': D1.renderCspMessage,
   'csp-agreement': D1.renderCspSign,
+  'csp-agreement-change': D1.renderCspSign,
   'csp-complete': D1.renderCspComplete,
   'csp-archive': D1.renderCspArchive,
   'omp-list': D1.renderOmpList,

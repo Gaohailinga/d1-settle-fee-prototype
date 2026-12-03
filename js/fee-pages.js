@@ -258,26 +258,87 @@ D1.renderOmpPermission = function () {
 
 /* 改动5：CSP 下级机构管理 · 下级费率设置，新增可编辑的 D1结算收费 行。
    表格样式、签约成本/商户签约下限两组列与其他产品行完全复用现有 CSP 费率页。 */
-D1.state.subRateD1 = D1.state.subRateD1 || { costRate: '0', costMin: '0', costMax: '0', limitRate: '0', limitMin: '0', limitMax: '0' };
+D1.createSubRateD1 = D1.createSubRateD1 || function () {
+  return { settleTime: '次自然日结算', cost: D1.createOpenRateMatrix(), limit: D1.createOpenRateMatrix() };
+};
+D1.SUB_RATE_SCOPES = [{ key: 'cost', label: '签约成本' }, { key: 'limit', label: '商户签约下限' }];
+/* 历史扁平结构（costRate/costMin/costMax…）自动升级为矩阵结构，避免旧演示数据丢失 */
+D1.subRateD1 = function () {
+  const current = D1.state.subRateD1;
+  if (!current || !current.cost || !current.limit) {
+    const next = D1.createSubRateD1();
+    if (current) {
+      ['cost', 'limit'].forEach(scope => {
+        next[scope]['笔笔收'].percentage = current[`${scope}Rate`] || '0';
+        next[scope]['笔笔收'].min = current[`${scope}Min`] ?? '';
+        next[scope]['笔笔收'].max = current[`${scope}Max`] ?? '';
+      });
+    }
+    D1.state.subRateD1 = next;
+  }
+  return D1.state.subRateD1;
+};
+D1.subRateError = function (scope, method, key) {
+  const value = String(D1.subRateD1()[scope][method][key] ?? '').trim();
+  const label = { percentage: '百分比费率', fixed: '固定值费率', min: '保底服务费', max: '封顶服务费' }[key];
+  if (value === '') return key === 'min' || key === 'max' ? '' : '请填写';
+  const decimals = key === 'percentage' ? 4 : 2;
+  if (!new RegExp(`^\\d+(?:\\.\\d{1,${decimals}})?$`).test(value)) return `${label}须不小于 0 且最多 ${decimals} 位小数`;
+  if (key === 'percentage' && Number(value) > 100) return '百分比费率不能大于 100%';
+  return '';
+};
+D1.subRateFieldError = function (scope, method, key) {
+  const ownError = D1.subRateError(scope, method, key);
+  if (ownError) return ownError;
+  if (key !== 'min' && key !== 'max') return '';
+  const group = D1.subRateD1()[scope][method];
+  if (Number(group.max) === 0 && Number(group.min) > 0) return '封顶服务费为 0 时，保底服务费须为 0';
+  if (D1.limitViolation(group)) return '封顶服务费需大于保底服务费';
+  return '';
+};
+D1.refreshSubRateErrors = function () {
+  document.querySelectorAll('input[data-subrate-scope][data-subrate-method][data-subrate-key]').forEach(input => {
+    const error = D1.subRateFieldError(input.dataset.subrateScope, input.dataset.subrateMethod, input.dataset.subrateKey);
+    input.classList.toggle('has-error', Boolean(error));
+    input.title = error;
+  });
+};
+D1.subRateValidation = function () {
+  const errors = [];
+  D1.SUB_RATE_SCOPES.forEach(scope => D1.OPEN_RATE_SCHEMA.groups.forEach(group => {
+    group.fields.forEach(field => {
+      const error = D1.subRateFieldError(scope.key, group.sub, field.key);
+      if (error) errors.push(`${scope.label} · ${group.sub} ${field.label}：${error}`);
+    });
+  }));
+  return errors;
+};
 D1.renderCspSubRate = function () {
-  const f = D1.state.subRateD1;
-  const input = (key) => `<input class="sub-rate-input" data-subrate-key="${key}" value="${D1.escape(f[key])}">`;
+  const f = D1.subRateD1();
+  const input = (scope, method, key, label) => `<input class="sub-rate-input" data-subrate-scope="${scope}" data-subrate-method="${method}" data-subrate-key="${key}" aria-label="${D1.SUB_RATE_SCOPES.find(item => item.key === scope).label} ${method} ${label}" inputmode="decimal" value="${D1.escape(f[scope][method][key])}">`;
+  const standardRow = (className, name, values) => `<tr${className ? ` class="${className}"` : ''}><td>${name}</td><td>${values[0]}</td><td>--</td><td>${values[1]}</td><td>${values[2]}</td><td>${values[3]}</td><td>--</td><td>${values[4]}</td><td>${values[5]}</td></tr>`;
+  /* D1结算收费不单列「收费方式」：产品类型名称直接标明笔笔收/节假日收，与其他产品行同样平铺对齐 */
+  const d1Rows = D1.OPEN_RATE_SCHEMA.groups.map(group => {
+    const cells = D1.SUB_RATE_SCOPES.flatMap(scope => group.fields.map(field => `<td>${input(scope.key, group.sub, field.key, field.label)}</td>`)).join('');
+    return `<tr class="d1-rate-row sub-rate-d1-row" data-subrate-method-row="${group.sub}"><td>D1结算收费（${group.sub}）</td>${cells}</tr>`;
+  }).join('');
   const topNav = ['首页', '商户管理', '交易数据', '钱包管理', '分润管理', '风控管理', '产品中心', '账号管理', '···'];
   const left = ['进件费率模板管理', '功能配置', '下级机构管理', '推荐机构管理', '办公员管理', '业务员管理'];
   const content = `<section class="csp-rate-section">
       <div class="csp-rate-section-body"><div class="real-rate-table-wrap"><table class="real-rate-table csp-rate-table sub-rate-table">
-        <thead><tr><th rowspan="2" class="product-col">产品类型</th><th colspan="3">签约成本</th><th colspan="3"><span class="help-dot">1</span>商户签约下限</th></tr><tr><th>费率(%)</th><th><span class="help-dot">2</span>保底服务费(元)</th><th><span class="help-dot">3</span>封顶服务费(元)</th><th>费率(%)</th><th><span class="help-dot">2</span>保底服务费(元)</th><th><span class="help-dot">3</span>封顶服务费(元)</th></tr></thead>
+        <thead><tr><th rowspan="2" class="product-col">产品类型</th><th colspan="4">签约成本</th><th colspan="4"><span class="help-dot">1</span>商户签约下限</th></tr><tr><th>百分比费率(%)</th><th>固定值费率(元/笔)</th><th><span class="help-dot">2</span>保底服务费(元)</th><th><span class="help-dot">3</span>封顶服务费(元)</th><th>百分比费率(%)</th><th>固定值费率(元/笔)</th><th><span class="help-dot">2</span>保底服务费(元)</th><th><span class="help-dot">3</span>封顶服务费(元)</th></tr></thead>
         <tbody>
-          <tr><td>订单分账服务费</td><td>0.9900</td><td>0.12</td><td>99999.99</td><td>1.00</td><td>0.12</td><td>99999.99</td></tr>
-          <tr><td>订单分账资金管理费</td><td>0.1000</td><td>--</td><td>--</td><td>0.10</td><td>--</td><td>--</td></tr>
-          <tr class="row-highlight"><td>余额分账服务费</td><td>0.1000</td><td>1.20</td><td>1.00</td><td>0.10</td><td>1.20</td><td>1.00</td></tr>
-          <tr><td>余额分账资金管理费</td><td>0.1000</td><td>--</td><td>--</td><td>0.10</td><td>--</td><td>--</td></tr>
-          <tr><td>提现--D0快速到账</td><td>0.2000</td><td>--</td><td>--</td><td>0.20</td><td>--</td><td>--</td></tr>
-          <tr><td>提现--全部余额次日到账</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td></tr>
-          <tr><td>提现--历史余额实时到账</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td></tr>
-          <tr><td>D0自动定时到账</td><td>0.0300</td><td>0.00</td><td>--</td><td>0.04</td><td>0.00</td><td>--</td></tr>
-          <tr class="d1-rate-row sub-rate-d1-row"><td><strong>D1结算收费</strong><span class="rate-row-sub">次自然日结算</span></td><td>${input('costRate')}</td><td>${input('costMin')}</td><td>${input('costMax')}</td><td>${input('limitRate')}</td><td>${input('limitMin')}</td><td>${input('limitMax')}</td></tr>
-        </tbody></table></div>
+          ${standardRow('', '订单分账服务费', ['0.9900', '0.12', '99999.99', '1.00', '0.12', '99999.99'])}
+          ${standardRow('', '订单分账资金管理费', ['0.1000', '--', '--', '0.10', '--', '--'])}
+          ${standardRow('row-highlight', '余额分账服务费', ['0.1000', '1.20', '1.00', '0.10', '1.20', '1.00'])}
+          ${standardRow('', '余额分账资金管理费', ['0.1000', '--', '--', '0.10', '--', '--'])}
+          ${standardRow('', '提现--D0快速到账', ['0.2000', '--', '--', '0.20', '--', '--'])}
+          ${standardRow('', '提现--全部余额次日到账', ['--', '--', '--', '--', '--', '--'])}
+          ${standardRow('', '提现--历史余额实时到账', ['--', '--', '--', '--', '--', '--'])}
+          ${standardRow('', 'D0自动定时到账', ['0.0300', '0.00', '--', '0.04', '0.00', '--'])}
+          ${d1Rows}
+        </tbody></table>
+        <div class="sub-rate-d1-legend"><span>D1结算收费：签约成本与商户签约下限均按笔笔收、节假日收分别完整设置</span><span>结算时间：${f.settleTime}</span></div></div>
         <div class="sub-rate-footer"><button class="button button-primary sub-rate-save" data-action="save-sub-rate">保 存</button></div>
       </div>
     </section>`;
@@ -311,18 +372,29 @@ document.addEventListener('click', event => {
     D1.render();
   }, 0);
   if (el.dataset.action === 'demo-subrate-fill') {
-    Object.assign(D1.state.subRateD1, { costRate: '0.9900', costMin: '0.12', costMax: '99999.99', limitRate: '1.00', limitMin: '0.12', limitMax: '99999.99' });
+    D1.state.subRateD1 = {
+      settleTime: '次自然日结算',
+      cost: { '笔笔收': { percentage: '0.9900', fixed: '0', min: '0.12', max: '99999.99' }, '节假日收': { percentage: '0.8000', fixed: '1.00', min: '0.10', max: '88888.88' } },
+      limit: { '笔笔收': { percentage: '1.00', fixed: '0', min: '0.12', max: '99999.99' }, '节假日收': { percentage: '0.9000', fixed: '0.50', min: '0.10', max: '88888.88' } }
+    };
     D1.render();
   }
   if (el.dataset.action === 'save-sub-rate') {
-    const f = D1.state.subRateD1;
-    const pairBad = ([min, max]) => Number(min) > 0 && Number(max) > 0 && Number(max) <= Number(min);
-    if (pairBad([f.costMin, f.costMax]) || pairBad([f.limitMin, f.limitMax])) {
-      D1.modal('提示', `<div class="modal-message"><div class="modal-message-icon">!</div><div><strong>封顶值需大于保底值</strong><p>D1结算收费 保底服务费与封顶服务费均已填写且不为 0 时，封顶值必须大于保底值，请调整后重新保存。</p></div></div>`, '<button class="button button-primary" data-action="close-modal">知道了</button>', 'modal-sm');
+    const errors = D1.subRateValidation();
+    D1.refreshSubRateErrors();
+    if (errors.length) {
+      D1.modal('保存失败', `<div class="modal-message"><div class="modal-message-icon">!</div><div><strong>请检查以下内容</strong><p>${errors.join('<br>')}</p></div></div>`, '<button class="button button-primary" data-action="close-modal">知道了</button>', 'modal-sm');
       return;
     }
     D1.toast('保存成功：下级费率设置已更新');
   }
+});
+
+document.addEventListener('input', event => {
+  const el = event.target.closest('input[data-subrate-key]');
+  if (!el) return;
+  D1.subRateD1()[el.dataset.subrateScope][el.dataset.subrateMethod][el.dataset.subrateKey] = el.value;
+  D1.refreshSubRateErrors();
 });
 
 document.addEventListener('input', event => {

@@ -83,7 +83,7 @@ D1.d1ChangeSignSection = function () {
   const cards = groups.map(group => {
     const isCollapsed = !!collapsed[group.method];
     const body = group.rows.map((row, index) => `<tr>${index === 0 ? `<td rowspan="${group.rows.length}">D1结算收费</td>` : ''}<td>${row.label}</td><td>${row.before}${row.unit}</td><td class="sign-change-new">${row.after}${row.unit}</td></tr>`).join('');
-    const title = group.method === '节假日收' ? '节假日' : group.method;
+    const title = group.method;
     return `<section class="sign-fee-card${isCollapsed ? ' collapsed' : ''}" data-sign-product="D+1结算">
       <header class="sign-fee-card-head" data-action="toggle-sign-fee-card" data-method="${group.method}"><strong>${title}</strong><span class="sign-fee-toggle">${isCollapsed ? '展开' : '收起'}<span class="sign-fee-chev">${isCollapsed ? '▾' : '▴'}</span></span></header>
       <div class="sign-fee-card-body"><table class="sign-change-table"><colgroup><col style="width:24%"><col style="width:26%"><col style="width:25%"><col style="width:25%"></colgroup><thead><tr><th>产品类型</th><th>费率项</th><th>变更前</th><th>变更后</th></tr></thead><tbody>${body}</tbody></table></div></section>`;

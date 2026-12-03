@@ -242,7 +242,10 @@ D1.approve = function (kind) {
 };
 
 D1.startSign = function () {
-  if (D1.state.signType === 'change') {
+  if (D1.state.signed) { D1.toast('您已完成签约'); D1.go('csp-complete'); return; }
+  if (D1.state.signStatus === 'signing') { D1.showSignConfirm(); return; }
+  const isChangeSign = D1.state.route === 'csp-agreement-change' || D1.state.signType === 'change';
+  if (isChangeSign) {
     D1.modal('费率变更提醒', `<div class="modal-message"><div class="modal-message-icon">!</div><div><strong>下级机构与商户费率不会自动更新</strong><p>签约完成后，系统自动更新一级机构相关产品费率，其下级机构和商户的相关产品费率不会自动更新。若需更新，请人工手动处理。</p></div></div>`, `<button class="button button-secondary" data-action="close-modal">取消</button><button class="button button-primary" data-action="continue-sign">已知晓，继续签约</button>`);
   } else D1.showSignConfirm();
 };
@@ -289,7 +292,13 @@ D1.reviewDemo = function (action) {
     'reject-open': () => D1.rejectApproval('open'),
     'reject-change': () => D1.rejectApproval('change'),
     'demo-sign-open': () => { D1.state.signType = 'open'; D1.render(); D1.toast('已切换为产品开通签约'); },
-    'demo-sign-change': () => { D1.state.signType = 'change'; D1.render(); D1.toast('已切换为费率变更签约'); },
+    'demo-sign-change': () => {
+      D1.state.signType = 'change';
+      D1.state.effective = Object.assign({}, D1.state.effective, { rateMatrix: { '笔笔收': { percentage: '0.38', fixed: '0', min: '0.00', max: '0.00' }, '节假日收': { percentage: '0.40', fixed: '0.50', min: '0.00', max: '0.00' } } });
+      D1.state.change = Object.assign({}, D1.state.change, { rateMatrix: { '笔笔收': { percentage: '0.32', fixed: '0', min: '0.10', max: '8888.88' }, '节假日收': { percentage: '0.36', fixed: '0.50', min: '0.10', max: '8888.88' } } });
+      D1.go('csp-agreement-change');
+      D1.toast('已进入费率信息变更签约确认页');
+    },
     'go-mobile-change-entry': () => D1.go('mobile-change-entry'),
     'go-mobile-change': () => D1.go('mobile-change'),
     'go-omp-order': () => D1.go('omp-order'),
@@ -366,8 +375,9 @@ D1.handleAction = function (action, el) {
     'resubmit-change': () => { D1.state.changeApproval = '待负责人审批'; D1.state.rejectReason = ''; D1.render(); D1.toast('费率变更已重新提交，等待负责人审批'); },
     'go-sign': () => { D1.state.signType = kind; D1.go('csp-sign'); },
     'start-sign': D1.startSign,
-    'continue-sign': D1.showSignConfirm,
-    'confirm-signed': () => { D1.state.signed = true; if (D1.state.d1BundleOpen) { D1.state.orgD1Enabled = true; D1.state.settlementPermission = { d1: true, d1Fee: true }; D1.toast('签约成功：D1结算收费 与 D1结算 权限已同时开通'); } else D1.toast('签约结果查询成功'); D1.go('csp-complete'); },
+    'continue-sign': () => { D1.state.signStatus = 'signing'; D1.showSignConfirm(); },
+    'toggle-sign-fee-card': () => { const method = el.dataset.method; const collapsed = D1.state.signChangeCollapsed || {}; collapsed[method] = !collapsed[method]; D1.state.signChangeCollapsed = collapsed; D1.render(); },
+    'confirm-signed': () => { D1.state.signed = true; D1.state.signStatus = 'signed'; if (D1.state.d1BundleOpen) { D1.state.orgD1Enabled = true; D1.state.settlementPermission = { d1: true, d1Fee: true }; D1.toast('签约成功：D1结算收费 与 D1结算 权限已同时开通'); } else D1.toast('签约结果查询成功'); D1.go('csp-complete'); },
     'simulate-signing': () => D1.toast('尚未完成签约，请在新打开的页面中完成签约！', 'error'),
     'save-sign-later': () => { D1.closeModal(); D1.toast('签约任务已保留在消息中心'); },
     'view-agreement': () => D1.viewAgreement(el.dataset.name),
@@ -500,6 +510,7 @@ document.getElementById('reset-demo').addEventListener('click', () => {
     profitPolicy: 'month1',
     settlementPermission: { d1: true, d1Fee: false },
     openApproval: '待负责人审批', changeApproval: '待负责人审批', signType: 'open', signed: false,
+    signStatus: 'none', signChangeCollapsed: {},
     archiveMode: false, archiveSelected: [], archiveCollapsed: {}, configFailed: false, redlineFor: '', redlineKind: '', rejectReason: '', route
   });
   D1.closeModal(); D1.render(); D1.toast('演示数据已重置');
