@@ -51,8 +51,8 @@ frame.addEventListener('load', () => {
         ok('csp-sub-rate 加载无JS错误', errors.length === 0);
         ok('下级费率设置 D1行存在', d.body.innerText.includes('D1结算收费') || d.body.innerText.includes('D+1收费'));
         const subD1Rows = Array.from(d.querySelectorAll('.sub-rate-d1-row'));
-        ok('下级费率设置 D1 平铺六行', subD1Rows.length === 6);
-        ok('下级费率设置平铺行占位对齐', subD1Rows.length === 6 && subD1Rows.every(row => row.children.length === 9));
+        ok('下级费率设置 D1 两行', subD1Rows.length === 2);
+        ok('下级费率设置每行 8 项且单元格对齐', subD1Rows.every(row => row.children.length === 9 && row.querySelectorAll('input').length === 8));
       }
       if (errors.length) out.fail.push('JS_ERRORS: ' + errors.join('; '));
     } catch (e) { out.fail.push('ERROR: ' + e.message); }

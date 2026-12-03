@@ -265,26 +265,16 @@ frame.addEventListener('load', () => {
       ok('下级费率 16 个输入项', subRateInputs.length === 16);
       ok('下级费率全部可编辑', Array.from(subRateInputs).every(input => !input.disabled && !input.readOnly));
       const d1RowEls = Array.from(d.querySelectorAll('.sub-rate-d1-row'));
-      ok('下级费率 D1 平铺六行', d1RowEls.length === 6);
-      ok('下级费率手续费行 4 项、保底封顶行各 2 项',
-        d1RowEls.filter(row => row.dataset.subrateRowType === '手续费').every(row => row.querySelectorAll('input').length === 4)
-        && d1RowEls.filter(row => row.dataset.subrateRowType !== '手续费').every(row => row.querySelectorAll('input').length === 2));
+      ok('下级费率 D1 两行', d1RowEls.length === 2);
+      ok('下级费率每行 8 项', d1RowEls.every(row => row.querySelectorAll('input').length === 8));
       ok('下级费率不设收费方式列', !d.querySelector('.sub-rate-table thead').textContent.includes('收费方式'));
       const d1Names = d1RowEls.map(row => row.querySelector('td').textContent);
-      ok('产品类型名称标明收费方式与用途', JSON.stringify(d1Names) === JSON.stringify(['D1结算收费笔笔收手续费', 'D1结算收费笔笔收保底', 'D1结算收费笔笔收封顶', 'D1结算收费节假日收手续费', 'D1结算收费节假日收保底', 'D1结算收费节假日收封顶']));
-      ok('平铺后保底行只占保底列', d1RowEls.filter(row => row.dataset.subrateRowType === '保底').every(row => {
-        const tds = Array.from(row.children);
-        return tds.length === 9 && tds[1].textContent.trim() === '--' && tds[2].textContent.trim() === '--' && Boolean(tds[3].querySelector('input')) && tds[4].textContent.trim() === '--'
-          && tds[5].textContent.trim() === '--' && tds[6].textContent.trim() === '--' && Boolean(tds[7].querySelector('input')) && tds[8].textContent.trim() === '--';
-      }));
-      ok('平铺后封顶行只占封顶列', d1RowEls.filter(row => row.dataset.subrateRowType === '封顶').every(row => {
-        const tds = Array.from(row.children);
-        return tds.length === 9 && tds[3].textContent.trim() === '--' && Boolean(tds[4].querySelector('input')) && tds[7].textContent.trim() === '--' && Boolean(tds[8].querySelector('input'));
-      }));
+      ok('产品类型名称直接标明笔笔收/节假日收', JSON.stringify(d1Names) === JSON.stringify(['D1结算收费（笔笔收）', 'D1结算收费（节假日收）']));
+      ok('保底封顶不单独成行', d1RowEls.every(row => !/(保底|封顶)$/.test(row.querySelector('td').textContent.trim())));
       ok('D1行与其他产品行单元格对齐', Array.from(d.querySelectorAll('.sub-rate-table tbody tr')).every(row => row.querySelectorAll('td').length === 9));
       ok('下级费率含固定值费率列', (html().match(/固定值费率\(元\/笔\)/g) || []).length === 2);
       ok('下级费率含结算时间', html().includes('次自然日结算'));
-      ok('其他产品表格行未缺失', d.querySelectorAll('.sub-rate-table tbody tr').length === 14);
+      ok('其他产品表格行未缺失', d.querySelectorAll('.sub-rate-table tbody tr').length === 10);
       setVal('input[data-subrate-scope="cost"][data-subrate-method="节假日收"][data-subrate-key="fixed"]', '0.66');
       ok('下级费率输入写入矩阵', w.D1.state.subRateD1.cost['节假日收'].fixed === '0.66');
       setVal('input[data-subrate-scope="cost"][data-subrate-method="节假日收"][data-subrate-key="min"]', '1.00');
