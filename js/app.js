@@ -20,7 +20,7 @@ D1.render = function () {
   app.innerHTML = renderer();
   D1.renderNav();
   D1.renderReview();
-  document.title = `${D1.meta[route].title}｜D+1 产品开通原型`;
+  document.title = `${D1.meta[route].title}｜D1结算收费产品开通原型`;
   if (location.hash !== `#${route}`) history.replaceState(null, '', `#${route}`);
 };
 
