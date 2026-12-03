@@ -20,10 +20,30 @@ frame.addEventListener('load', () => {
       ok('csp-rates D1费率行存在', d.querySelectorAll('.csp-rate-table .d1-rate-row').length >= 1);
       ok('csp-rates 有费率值', d.body.innerText.includes('0.38'));
       if (d.querySelector('[data-go="omp-rate"]')) {
+        // 工单未填写保底值、封顶值时，CSP 与 OMP 按下发默认值展示：保底 0、封顶 999999999
+        const matrix = w.D1.state.effective.rateMatrix;
+        const savedLimit = { ...matrix['笔笔收'] };
+        matrix['笔笔收'].min = '';
+        matrix['笔笔收'].max = '';
+        w.D1.go('csp-rates');
+        await wait(200);
+        const cspRows2 = Array.from(d.querySelectorAll('.csp-rate-table .d1-rate-row')).map(tr => Array.from(tr.children).map(td => td.textContent.trim()));
+        const cspMinRow2 = cspRows2.find(c => c[0].includes('笔笔收保底'));
+        const cspMaxRow2 = cspRows2.find(c => c[0].includes('笔笔收封顶'));
+        ok('csp-rates 未填保底默认0', cspMinRow2 && cspMinRow2[2] === '0.00' && cspMinRow2[5] === '0.00');
+        ok('csp-rates 未填封顶默认999999999', cspMaxRow2 && cspMaxRow2[3] === '999999999.00' && cspMaxRow2[6] === '999999999.00');
         d.querySelector('[data-go="omp-rate"]').click();
         await wait(200);
         ok('omp-rate 加载无JS错误', errors.length === 0);
         ok('omp-rate D1费率行存在', d.querySelectorAll('.omp-real-rate-table .d1-rate-row').length >= 1);
+        const ompRows2 = Array.from(d.querySelectorAll('.omp-real-rate-table .d1-rate-row')).map(tr => Array.from(tr.children).map(td => td.textContent.trim()));
+        const ompMinRow2 = ompRows2.find(c => c[0].includes('笔笔收保底'));
+        const ompMaxRow2 = ompRows2.find(c => c[0].includes('笔笔收封顶'));
+        ok('omp-rate 未填保底默认0元', ompMinRow2 && ompMinRow2[1] === '0.00元' && ompMinRow2[2] === '0.00元' && ompMinRow2[4] === '0.00元');
+        ok('omp-rate 未填封顶默认999999999元', ompMaxRow2 && ompMaxRow2[1] === '999999999.00元' && ompMaxRow2[2] === '999999999.00元' && ompMaxRow2[4] === '999999999.00元');
+        Object.assign(matrix['笔笔收'], savedLimit);
+        w.D1.go('csp-rates');
+        await wait(150);
       }
       if (d.querySelector('[data-go="csp-sub-rate"]')) {
         d.querySelector('[data-go="csp-sub-rate"]').click();

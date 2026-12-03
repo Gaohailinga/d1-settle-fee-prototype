@@ -45,13 +45,13 @@ D1.meta['csp-sub-rate'] = {
 };
 D1.meta['csp-rates'] = {
   title: 'CSP 机构费率', context: 'CSP · 机构管理 · 本机构管理 · 机构费率',
-  notes: ['按真实机构管理平台复刻外卡特殊费率、增值产品签约费率分组。', 'D1结算收费 展示签约成本与商户签约下限，两组均包含费率、保底服务费、封顶服务费。', '签约完成且配置成功后读取生效值；未配置和未开通以 -- 展示。'],
+  notes: ['按真实机构管理平台复刻外卡特殊费率、增值产品签约费率分组。', 'D1结算收费 展示签约成本与商户签约下限，两组均包含费率、保底服务费、封顶服务费。', '签约完成且配置成功后读取生效值；未配置和未开通以 -- 展示。', '工单未填写保底值、封顶值时，保底服务费按 0、封顶服务费按 999999999 展示。'],
   callout: 'D1结算收费按 笔笔收/节假日收 分组展示；每组费率值组合百分比与固定值，保底、封顶固定以元展示。',
   demos: [['查看历史配置', 'demo-rate-history'], ['填入费率示例', 'demo-rate-percent']]
 };
 D1.meta['omp-rate'] = {
   title: 'OMP 机构费率', context: 'OMP · 机构管理 · 合作机构管理 · 基础配置 · 费率信息',
-  notes: ['按统一门户系统真实页面复刻增值产品费率表格。', 'D1结算收费手续费、保底、封顶分别展示签约费率、服务商下限、上限与客户端默认显示费率。', '签约费率、服务商下限、客户端默认显示费率同取工单审核通过值；上限未配置以 -- 展示。'],
+  notes: ['按统一门户系统真实页面复刻增值产品费率表格。', 'D1结算收费手续费、保底、封顶分别展示签约费率、服务商下限、上限与客户端默认显示费率。', '签约费率、服务商下限、客户端默认显示费率同取工单审核通过值；上限未配置以 -- 展示。', '工单未填写保底值、封顶值时，保底按 0、封顶按 999999999 展示。'],
   callout: '签约前保留原生效配置；配置失败不覆盖旧值，历史记录只读。',
   demos: [['模拟配置失败', 'demo-config-fail'], ['重试失败配置项', 'demo-config-retry']]
 };
@@ -65,6 +65,10 @@ D1.state.feeHistory = D1.state.feeHistory || [
 
 D1.rateNumber = value => D1.escape(D1.formatFeeNumber(value));
 D1.rateMoney = value => Number(value) > 0 ? D1.rateNumber(value) : '--';
+/* 工单未填写保底值、封顶值时，CSP 费率与 OMP 费率按下发默认值展示：保底 0、封顶 999999999 */
+D1.DEFAULT_LIMIT_MIN = '0';
+D1.DEFAULT_LIMIT_MAX = '999999999';
+D1.limitNumber = (value, fallback) => D1.escape(D1.formatFeeNumber(value === '' || value === null || value === undefined ? fallback : value));
 /* 矩阵口径：签约费率值组合百分比与固定值，全 0 组如实展示 0 */
 D1.rateValue = (fee, kind = 'rate') => {
   if (!fee) return '--';
@@ -91,7 +95,7 @@ D1.rateHistory = function () {
     const matrix = D1.feeMatrix(item);
     return D1.RATE_METHODS.map(method => {
       const group = matrix[method];
-      return `<tr><td rowspan="${D1.RATE_METHODS.length === 2 && method === '笔笔收' ? 2 : 1}">${item.time}</td><td>${method}</td><td>${D1.matrixGroupText(group)}</td><td>${D1.rateMoney(group.min)}</td><td>${D1.rateMoney(group.max)}</td><td rowspan="${method === '笔笔收' ? 2 : 1}"><span class="status-pill ${item.status === '生效中' ? 'status-success' : 'status-neutral'}">${item.status}</span></td></tr>`;
+      return `<tr><td rowspan="${D1.RATE_METHODS.length === 2 && method === '笔笔收' ? 2 : 1}">${item.time}</td><td>${method}</td><td>${D1.matrixGroupText(group)}</td><td>${D1.limitNumber(group.min, D1.DEFAULT_LIMIT_MIN)}</td><td>${D1.limitNumber(group.max, D1.DEFAULT_LIMIT_MAX)}</td><td rowspan="${method === '笔笔收' ? 2 : 1}"><span class="status-pill ${item.status === '生效中' ? 'status-success' : 'status-neutral'}">${item.status}</span></td></tr>`;
     });
   }).join('');
   D1.modal('D1结算收费 历史配置记录', `<div class="desktop-table-wrap"><table class="desktop-table"><thead><tr><th>生效时间</th><th>收费方式</th><th>签约费率</th><th>保底（元）</th><th>封顶（元）</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table></div><div class="table-footnote">${D1.icon('info')}每次签约生效新增一条记录，原记录自动作废；历史记录仅可查询。</div>`, '<button class="button button-primary" data-action="close-modal">关闭</button>', 'modal-lg');
@@ -106,7 +110,7 @@ D1.cspD1RateRow = function () {
   const fee = D1.state.effective;
   const matrix = D1.feeMatrix(fee);
   const limit = D1.feeLimitMatrix(fee);
-  const money = (group, key) => D1.rateMoney(group[key]);
+  const money = (group, key) => D1.limitNumber(group[key], key === 'min' ? D1.DEFAULT_LIMIT_MIN : D1.DEFAULT_LIMIT_MAX);
   const rows = [];
   D1.RATE_METHODS.forEach(method => {
     const group = matrix[method];
@@ -154,8 +158,8 @@ D1.ompD1RateRows = function () {
   D1.RATE_METHODS.forEach(method => {
     const group = matrix[method];
     const charge = D1.matrixGroupText(group);
-    const min = Number(group.min) > 0 ? `${D1.rateNumber(group.min)}元` : '--';
-    const max = Number(group.max) > 0 ? `${D1.rateNumber(group.max)}元` : '--';
+    const min = `${D1.limitNumber(group.min, D1.DEFAULT_LIMIT_MIN)}元`;
+    const max = `${D1.limitNumber(group.max, D1.DEFAULT_LIMIT_MAX)}元`;
     rows.push(
       `<tr class="d1-rate-row"><td>D1结算收费${method}手续费</td><td>${charge}</td><td>${charge}</td><td>--</td><td>${charge}</td></tr>`,
       `<tr class="d1-rate-row"><td>D1结算收费${method}保底</td><td>${min}</td><td>${min}</td><td>--</td><td>${min}</td></tr>`,
