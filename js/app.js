@@ -550,7 +550,7 @@ document.getElementById('reset-demo').addEventListener('click', () => {
     open: { settleTime: '次自然日结算', chargeType: '不收费', rateTypes: [], rate: '0', fixedRate: '0', min: '', max: '', material: false, rateMatrix: D1.createOpenRateMatrix() },
     change: { settleTime: '次自然日结算', chargeType: '笔笔收', rateTypes: ['百分比'], rate: '0.35', fixedRate: '0', min: '', max: '', material: false },
     orgD1Enabled: false, d1BundleOpen: false,
-    profitPolicy: 'month1',
+    profitPolicy: 'none',
     settlementPermission: { d1: true, d1Fee: false },
     openApproval: '待负责人审批', changeApproval: '待负责人审批', signType: 'open', signed: false,
     signStatus: 'none', signChangeCollapsed: {},

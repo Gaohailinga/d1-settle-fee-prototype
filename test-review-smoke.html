@@ -30,8 +30,9 @@ frame.addEventListener('load', () => {
         const cspRows2 = Array.from(d.querySelectorAll('.csp-rate-table .d1-rate-row')).map(tr => Array.from(tr.children).map(td => td.textContent.trim()));
         const cspMinRow2 = cspRows2.find(c => c[0].includes('笔笔收保底'));
         const cspMaxRow2 = cspRows2.find(c => c[0].includes('笔笔收封顶'));
-        ok('csp-rates 未填保底默认0', cspMinRow2 && cspMinRow2[2] === '0.00' && cspMinRow2[5] === '0.00');
-        ok('csp-rates 未填封顶默认999999999', cspMaxRow2 && cspMaxRow2[3] === '999999999.00' && cspMaxRow2[6] === '999999999.00');
+        ok('csp-rates 未填保底默认0', cspMinRow2 && cspMinRow2[3] === '0.00' && cspMinRow2[7] === '0.00');
+        ok('csp-rates 未填封顶默认999999999', cspMaxRow2 && cspMaxRow2[4] === '999999999.00' && cspMaxRow2[8] === '999999999.00');
+        ok('csp-rates D1八行完整命名', cspRows2.length === 8 && cspRows2[0][0] === 'D1结算收费笔笔收百分比' && cspRows2[1][0] === 'D1结算收费笔笔收固定值');
         d.querySelector('[data-go="omp-rate"]').click();
         await wait(200);
         ok('omp-rate 加载无JS错误', errors.length === 0);

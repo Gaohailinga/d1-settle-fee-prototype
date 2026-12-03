@@ -124,11 +124,11 @@ D1.renderMobileChangeEdit = function () {
   const fee = D1.state.change;
   const policy = D1.state.profitPolicy || 'none';
   const tabs = ['线下', '线上', '分账', '外卡', '翼支付', '白条分期', '活动费率', '指定/特殊行业', 'D0结算', '智慧营销', '订单支付', '银行账户', 'D1结算收费'];
-  const body = `<div class="std-profit-block">
-      <div class="std-profit-label">分润处理要求<span class="req-star">*</span></div>
-      <p class="std-profit-note">结算、分润产品不按此分润处理要求执行</p>
-      <label class="std-radio"><input type="radio" name="profitPolicy" value="month1" ${policy === 'month1' ? 'checked' : ''}><span class="std-radio-dot"></span>从本月1号开始按照新费率计算</label>
-      <label class="std-radio"><input type="radio" name="profitPolicy" value="none" ${policy === 'none' ? 'checked' : ''}><span class="std-radio-dot"></span>无需处理（从修改成功当日起生效）</label>
+  const body = `<div class="std-profit-block profit-policy-disabled">
+      <div class="std-profit-label">分润处理要求</div>
+      <label class="std-radio"><input type="radio" name="profitPolicy" value="month1" disabled ${policy === 'month1' ? 'checked' : ''}><span class="std-radio-dot"></span>从本月1号开始按照新费率计算</label>
+      <label class="std-radio"><input type="radio" name="profitPolicy" value="none" disabled ${policy === 'none' ? 'checked' : ''}><span class="std-radio-dot"></span>无需处理（从修改成功当日起生效）</label>
+      <p class="std-profit-note">分账、结算相关产品不适用分润处理要求，已默认选择「无需处理（从修改成功当日起生效）」</p>
     </div>
     ${D1.band('签约费率')}<div class="std-rate-tabs std-rate-tabs-scroll">${tabs.map(t => `<span class="${t === 'D1结算收费' ? 'active' : ''}" data-tab-target="${t}">${t}</span>`).join('')}</div>
     ${D1.band('D1结算收费')}${D1.rateMatrixRows('change')}`;
