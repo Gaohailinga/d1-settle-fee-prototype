@@ -228,10 +228,10 @@ D1.materialBlock = function (f) {
     <div class="std-material-thumb" role="img" aria-label="审批邮件截图" title="审批邮件截图.png"></div></div>`;
 };
 
-/* 费率变更对比：同一费率上下两行，上行灰色「原费率」，下行橙色「修改后」。 */
-D1.changeRateCompare = function (fieldName, label, oldValue, newValue) {
+/* 费率变更对比：同一费率上下两行，上行灰色「原费率」，下行橙色「修改后」。required 控制字段名红星，保底/封顶非必填不传。 */
+D1.changeRateCompare = function (fieldName, label, oldValue, newValue, required) {
   return `<div class="change-compare-item">
-    <div class="change-compare-name">${fieldName}</div>
+    <div class="change-compare-name${required ? ' req' : ''}">${fieldName}</div>
     <div class="change-compare-values">
       <div class="change-compare-line"><span>${label}</span><span class="change-old">原费率： ${oldValue}</span></div>
       <div class="change-compare-line"><span>${label}</span><span class="change-new">修改后： ${newValue}</span></div>
@@ -249,18 +249,18 @@ D1.changeFeeDetail = function (oldFee, newFee) {
   };
   let comparison;
   if (!charging || !oldCharging) {
-    comparison = D1.changeRateCompare('D+1收费手续费', '收费方式', oldFee.chargeType, newFee.chargeType);
+    comparison = D1.changeRateCompare('D+1收费手续费', '收费方式', oldFee.chargeType, newFee.chargeType, true);
   } else {
     const newTypes = D1.feeRateTypes(newFee);
     const oldTypes = D1.feeRateTypes(oldFee);
     comparison = '';
     if (newTypes.includes('百分比') || oldTypes.includes('百分比')) {
-      comparison += D1.changeRateCompare('D+1收费手续费', 'D+1收费 (%)', value(oldFee, 'rate'), value(newFee, 'rate'));
+      comparison += D1.changeRateCompare('D+1收费手续费', 'D+1收费 (%)', value(oldFee, 'rate'), value(newFee, 'rate'), true);
       comparison += D1.changeRateCompare('D+1收费手续费', '保底值 (元)', value(oldFee, 'min'), value(newFee, 'min'));
       comparison += D1.changeRateCompare('D+1收费手续费', '封顶值 (元)', value(oldFee, 'max'), value(newFee, 'max'));
     }
     if (newTypes.includes('固定值') || oldTypes.includes('固定值')) {
-      comparison += D1.changeRateCompare('D+1收费手续费', 'D+1收费 (元/笔)', value(oldFee, 'fixedRate'), value(newFee, 'fixedRate'));
+      comparison += D1.changeRateCompare('D+1收费手续费', 'D+1收费 (元/笔)', value(oldFee, 'fixedRate'), value(newFee, 'fixedRate'), true);
     }
     const oldText = oldTypes.join('+'), newText = newTypes.join('+');
     if (oldText !== newText) comparison = `<div class="change-config-note">费率类型：${oldText || '未设置'} → ${newText || '未设置'}</div>${comparison}`;

@@ -221,10 +221,10 @@ D1.materialBlock = function (f) {
     <div class="std-material-thumb" role="img" aria-label="审批邮件截图" title="审批邮件截图.png"></div></div>`;
 };
 
-/* 费率变更对比：同一费率上下两行，上行灰色「原费率」，下行橙色「修改后」。 */
-D1.changeRateCompare = function (fieldName, label, oldValue, newValue) {
+/* 费率变更对比：同一费率上下两行，上行灰色「原费率」，下行橙色「修改后」。required 控制字段名红星，保底/封顶非必填不传。 */
+D1.changeRateCompare = function (fieldName, label, oldValue, newValue, required) {
   return `<div class="change-compare-item">
-    <div class="change-compare-name">${fieldName}</div>
+    <div class="change-compare-name${required ? ' req' : ''}">${fieldName}</div>
     <div class="change-compare-values">
       <div class="change-compare-line"><span>${label}</span><span class="change-old">原费率： ${oldValue}</span></div>
       <div class="change-compare-line"><span>${label}</span><span class="change-new">修改后： ${newValue}</span></div>
@@ -242,7 +242,7 @@ D1.changeFeeDetail = function (oldFee, newFee) {
     return raw === '' || raw === null || raw === undefined ? '未配置' : (D1.formatFeeNumber(raw) || '0');
   };
   const comparison = D1.RATE_METHODS.map(method => {
-    const rows = fields.map(f => D1.changeRateCompare(`D1结算收费 · ${method}`, f.label, value(oldMatrix, method, f.key), value(newMatrix, method, f.key))).join('');
+    const rows = fields.map(f => D1.changeRateCompare(`D1结算收费 · ${method}`, f.label, value(oldMatrix, method, f.key), value(newMatrix, method, f.key), f.key !== 'min' && f.key !== 'max')).join('');
     return `<div class="change-compare-group"><div class="change-compare-subtitle">${method}</div>${rows}</div>`;
   }).join('');
   return `${D1.band('D1结算收费')}

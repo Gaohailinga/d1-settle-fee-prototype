@@ -173,7 +173,14 @@ frame.addEventListener('load', () => {
       ok('审批页 D1结算收费', html().includes('D1结算收费'));
       ok('审批页对比分组 2', d.querySelectorAll('.change-compare-group').length === 2);
       ok('审批页含 0.22', html().includes('0.22'));
-      ok('审批页保底封顶非必填', Array.from(d.querySelectorAll('.change-compare-line span:first-child')).filter(e => /保底值|封顶值/.test(e.textContent)).every(e => !e.classList.contains('req')));
+      // 必填星号实际由 .change-compare-name.req::before 渲染，必须断言 computed style，不能只查 class
+      const starOf = item => w.getComputedStyle(item.querySelector('.change-compare-name'), '::before').content;
+      const noStar = v => v === 'none' || v === 'normal' || v === '""' || v === "''";
+      const labelOf = item => item.querySelector('.change-compare-line span')?.textContent || '';
+      const compareItems = Array.from(d.querySelectorAll('.change-compare-item'));
+      ok('审批页保底封顶非必填（class）', compareItems.filter(item => /保底值|封顶值/.test(labelOf(item))).every(item => !item.querySelector('.change-compare-name').classList.contains('req')));
+      ok('审批页保底封顶无红星（computed style）', compareItems.filter(item => /保底值|封顶值/.test(labelOf(item))).every(item => noStar(starOf(item))));
+      ok('审批页百分比固定值保留红星', compareItems.filter(item => /百分比费率|固定值费率/.test(labelOf(item))).every(item => starOf(item).includes('*')));
 
       // 9A 变更驳回后返回编辑，保底封顶保持非必填，重新提交仍执行其他必填校验
       const rejectedRateBefore = w.D1.state.change.rateMatrix['笔笔收'].percentage;

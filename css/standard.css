@@ -411,7 +411,7 @@ body:has(.csp-standalone) .toast-region{visibility:visible}
 .change-compare-list{background:#fff}
 .change-compare-item{display:flex;align-items:center;min-height:88px;padding:0 20px 0 14px;background:#fff}
 .change-compare-name{position:relative;flex:0 0 35%;padding-right:8px;font-size:13px;line-height:20px;color:#333;word-break:break-all}
-.change-compare-name::before{content:"*";color:#ed4b45;margin-right:4px}
+.change-compare-name.req::before{content:"*";color:#ed4b45;margin-right:4px}
 .change-compare-values{flex:1;min-width:0}
 .change-compare-line{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;font-size:13px;line-height:20px;color:#333}
 .change-compare-line>span:first-child{flex:1;min-width:0}
