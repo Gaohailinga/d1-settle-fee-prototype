@@ -60,7 +60,7 @@ D1.renderMobileChangeEntry = function () {
 /* ============ D+1收费费率表单（评审后：平铺展示 + 费率类型可同时设置） ============
    结算时间为枚举字段（下拉选项由 D1.SETTLE_TIME_OPTIONS 驱动），枚举值「次自然日结算」置灰不可选，下拉框置灰展示；
    收费方式平铺单选（不收费/笔笔收/节假日收），默认不收费；
-   费率类型平铺多选（百分比/固定值可同时设置）；收费时展示费率值与保底/封顶，默认填充 0；
+   费率类型平铺多选（百分比/固定值可同时设置）；收费时展示费率值与保底/封顶，费率值默认填充 0，保底/封顶非必填、默认为空；
    保底/封顶非 0 时封顶值必须大于保底值：行内红字实时提示，提交时弹窗校验（优先级最高）。 */
 D1.feeRows = function (kind) {
   const fee = D1.state[kind];
@@ -153,7 +153,7 @@ D1.openFeeRows = function () {
     const rows = g.fields.map(f => {
       const error = D1.openRateError ? D1.openRateError(g.sub, f.key) : '';
       const input = `<input class="std-input" data-open-rate-method="${g.sub}" data-open-rate-key="${f.key}" inputmode="decimal" value="${D1.escape(matrix[g.sub][f.key])}" placeholder="请输入">`;
-      return D1.row(`${f.label}（${f.unit}）`, input, { req: true, field: `open-${g.sub}-${f.key}`, error });
+      return D1.row(`${f.label}（${f.unit}）`, input, { req: f.key !== 'min' && f.key !== 'max', field: `open-${g.sub}-${f.key}`, error });
     }).join('');
     return `<div class="std-sub"><div class="std-sub-t">${g.sub}</div>${rows}</div>`;
   }).join('');
@@ -243,7 +243,10 @@ D1.changeRateCompare = function (fieldName, label, oldValue, newValue) {
 D1.changeFeeDetail = function (oldFee, newFee) {
   const charging = ['笔笔收', '节假日收'].includes(newFee.chargeType);
   const oldCharging = ['笔笔收', '节假日收'].includes(oldFee.chargeType);
-  const value = (fee, key) => D1.formatFeeNumber(fee[key]) || '0.00';
+  const value = (fee, key) => {
+    const raw = fee[key];
+    return raw === '' || raw === null || raw === undefined ? '未配置' : (D1.formatFeeNumber(raw) || '0.00');
+  };
   let comparison;
   if (!charging || !oldCharging) {
     comparison = D1.changeRateCompare('D+1收费手续费', '收费方式', oldFee.chargeType, newFee.chargeType);

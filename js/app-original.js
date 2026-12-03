@@ -86,7 +86,7 @@ D1.showLimitModal = function () {
 };
 
 /* 通用费率矩阵校验：open（产品开通）与 change（费率变更）共用同一套规则。
-   八项必填、0 值合法；保底/封顶均非 0 时封顶必须大于保底。 */
+   百分比费率、固定值费率必填；保底/封顶非必填，允许为空或 0；均非 0 时封顶必须大于保底。 */
 D1.rateMatrixFor = function (kind) {
   const fee = D1.state[kind];
   if (!fee.rateMatrix) fee.rateMatrix = D1.matrixFromFee(fee);
@@ -96,7 +96,7 @@ D1.rateMatrixError = function (kind, method, key) {
   const group = D1.rateMatrixFor(kind)[method] || {};
   const value = String(group[key] ?? '').trim();
   const label = { percentage: '百分比费率', fixed: '固定值费率', min: '保底值', max: '封顶值' }[key] || '费率';
-  if (value === '') return '请填写';
+  if (value === '') return key === 'min' || key === 'max' ? '' : '请填写';
   const decimals = key === 'percentage' ? 4 : 2;
   if (!new RegExp(`^\\d+(?:\\.\\d{1,${decimals}})?$`).test(value)) return `${label}须不小于 0 且最多 ${decimals} 位小数`;
   const number = Number(value);
@@ -553,8 +553,8 @@ document.getElementById('reset-demo').addEventListener('click', () => {
   Object.assign(D1.state, {
     products: ['D+1收费'],
     productFees: {},
-    open: { settleTime: '次自然日结算', chargeType: '笔笔收', rateTypes: [], rate: '0', fixedRate: '0', min: '0', max: '0', material: false, rateMatrix: D1.createOpenRateMatrix() },
-    change: { settleTime: '次自然日结算', chargeType: '笔笔收', rateTypes: ['百分比'], rate: '0.35', fixedRate: '0', min: '0', max: '0', material: false, rateMatrix: { '笔笔收': { percentage: '0.35', fixed: '0', min: '0', max: '0' }, '节假日收': { percentage: '0', fixed: '0', min: '0', max: '0' } } },
+    open: { settleTime: '次自然日结算', chargeType: '笔笔收', rateTypes: [], rate: '0', fixedRate: '0', min: '', max: '', material: false, rateMatrix: D1.createOpenRateMatrix() },
+    change: { settleTime: '次自然日结算', chargeType: '笔笔收', rateTypes: ['百分比'], rate: '0.35', fixedRate: '0', min: '', max: '', material: false, rateMatrix: { '笔笔收': { percentage: '0.35', fixed: '0', min: '', max: '' }, '节假日收': { percentage: '0', fixed: '0', min: '', max: '' } } },
     orgD1Enabled: false, d1BundleOpen: false,
     profitPolicy: 'none',
     settlementPermission: { d1: true, d1Fee: false },

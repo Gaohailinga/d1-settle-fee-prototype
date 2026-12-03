@@ -39,7 +39,7 @@ if (ompRateRoute) ompRateRoute[1] = '机构费率展示';
 
 D1.meta['csp-sub-rate'] = {
   title: '下级费率设置', context: 'CSP · 机构管理 · 下级机构管理 · 下级费率设置',
-  notes: ['按真实「下级机构管理」下级费率设置页复刻可编辑表格。', 'D1结算收费与产品开通字段一致：签约成本与商户签约下限两组均支持笔笔收、节假日收，分别设置百分比费率(%)、固定值费率(元/笔)、保底服务费(元)、封顶服务费(元)，共 16 个输入项。', '结算时间固定为次自然日结算；各值默认 0，百分比最多四位小数、其余最多两位小数，保底/封顶非 0 时封顶值必须大于保底值。'],
+  notes: ['按真实「下级机构管理」下级费率设置页复刻可编辑表格。', 'D1结算收费与产品开通字段一致：签约成本与商户签约下限两组均支持笔笔收、节假日收，分别设置百分比费率(%)、固定值费率(元/笔)、保底服务费(元)、封顶服务费(元)，共 16 个输入项。', '结算时间固定为次自然日结算；百分比费率、固定值费率默认 0，保底服务费、封顶服务费默认为空、非必填；百分比最多四位小数、其余最多两位小数，保底/封顶均非 0 时封顶值必须大于保底值。'],
   callout: '其他产品保持原有表格列，不适用固定值费率的字段以 -- 展示；D1结算收费不单列收费方式，产品类型直接命名为 D1结算收费（笔笔收）、D1结算收费（节假日收）两行。',
   demos: [['填入D1结算收费示例费率', 'demo-subrate-fill']]
 };
@@ -106,19 +106,18 @@ D1.cspD1RateRow = function () {
   const fee = D1.state.effective;
   const matrix = D1.feeMatrix(fee);
   const limit = D1.feeLimitMatrix(fee);
-  const cell = group => {
-    const rate = D1.matrixGroupText(group);
-    const min = D1.rateMoney(group.min);
-    const max = D1.rateMoney(group.max);
-    return `<td>${rate}</td><td>${min}</td><td>${max}</td>`;
-  };
-  return D1.RATE_METHODS.map((method, index) => {
+  const money = (group, key) => D1.rateMoney(group[key]);
+  const rows = [];
+  D1.RATE_METHODS.forEach(method => {
     const group = matrix[method];
-    const nameCell = index === 0
-      ? `<td rowspan="2"><strong>D1结算收费</strong><span class="rate-row-sub">${D1.rateMode(fee)}</span></td>`
-      : '';
-    return `<tr class="d1-rate-row d1-rate-row-${index}">${nameCell}${cell(group)}${cell(limit[method])}</tr>`;
-  }).join('');
+    const limitGroup = limit[method];
+    rows.push(
+      `<tr class="d1-rate-row"><td>D1结算收费${method}手续费</td><td>${D1.matrixGroupText(group)}</td><td>--</td><td>--</td><td>${D1.matrixGroupText(limitGroup)}</td><td>--</td><td>--</td></tr>`,
+      `<tr class="d1-rate-row"><td>D1结算收费${method}保底</td><td>--</td><td>${money(group, 'min')}</td><td>--</td><td>--</td><td>${money(limitGroup, 'min')}</td><td>--</td></tr>`,
+      `<tr class="d1-rate-row"><td>D1结算收费${method}封顶</td><td>--</td><td>--</td><td>${money(group, 'max')}</td><td>--</td><td>--</td><td>${money(limitGroup, 'max')}</td></tr>`
+    );
+  });
+  return rows.join('');
 };
 
 D1.renderCspRates = function () {
@@ -158,9 +157,9 @@ D1.ompD1RateRows = function () {
     const min = Number(group.min) > 0 ? `${D1.rateNumber(group.min)}元` : '--';
     const max = Number(group.max) > 0 ? `${D1.rateNumber(group.max)}元` : '--';
     rows.push(
-      `<tr class="d1-rate-row"><td rowspan="3"><strong>D1结算收费</strong><span class="rate-row-sub">${method} · 次自然日结算</span></td><td>${method} 手续费</td><td>${charge}</td><td>${charge}</td><td>--</td><td>${charge}</td></tr>`,
-      `<tr class="d1-rate-row"><td>${method} 保底</td><td>${min}</td><td>${min}</td><td>--</td><td>${min}</td></tr>`,
-      `<tr class="d1-rate-row"><td>${method} 封顶</td><td>${max}</td><td>${max}</td><td>--</td><td>${max}</td></tr>`
+      `<tr class="d1-rate-row"><td>D1结算收费${method}手续费</td><td>${charge}</td><td>${charge}</td><td>--</td><td>${charge}</td></tr>`,
+      `<tr class="d1-rate-row"><td>D1结算收费${method}保底</td><td>${min}</td><td>${min}</td><td>--</td><td>${min}</td></tr>`,
+      `<tr class="d1-rate-row"><td>D1结算收费${method}封顶</td><td>${max}</td><td>${max}</td><td>--</td><td>${max}</td></tr>`
     );
   });
   return rows.join('');
@@ -254,8 +253,8 @@ D1.subRateD1 = function () {
       ['cost', 'limit'].forEach(scope => {
         const prefix = scope === 'cost' ? 'cost' : 'limit';
         next[scope]['笔笔收'].percentage = current[`${prefix}Rate`] || '0';
-        next[scope]['笔笔收'].min = current[`${prefix}Min`] || '0';
-        next[scope]['笔笔收'].max = current[`${prefix}Max`] || '0';
+        next[scope]['笔笔收'].min = current[`${prefix}Min`] ?? '';
+        next[scope]['笔笔收'].max = current[`${prefix}Max`] ?? '';
       });
     }
     D1.state.subRateD1 = next;
@@ -266,7 +265,7 @@ D1.SUB_RATE_SCOPES = [{ key: 'cost', label: '签约成本' }, { key: 'limit', la
 D1.subRateError = function (scope, method, key) {
   const value = String(D1.subRateD1()[scope][method][key] ?? '').trim();
   const label = { percentage: '百分比费率', fixed: '固定值费率', min: '保底服务费', max: '封顶服务费' }[key];
-  if (value === '') return '请填写';
+  if (value === '') return key === 'min' || key === 'max' ? '' : '请填写';
   const decimals = key === 'percentage' ? 4 : 2;
   if (!new RegExp(`^\\d+(?:\\.\\d{1,${decimals}})?$`).test(value)) return `${label}须不小于 0 且最多 ${decimals} 位小数`;
   if (key === 'percentage' && Number(value) > 100) return '百分比费率不能大于 100%';

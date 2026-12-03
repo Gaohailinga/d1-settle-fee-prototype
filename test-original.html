@@ -85,20 +85,21 @@ frame.addEventListener('load', () => {
       click('[data-go="csp-rates"]');
       await wait(150);
       ok('CSP费率页 D1结算收费', html().includes('D1结算收费'));
-      ok('CSP费率页 两行', d.querySelectorAll('.csp-rate-table .d1-rate-row').length === 2);
+      ok('CSP费率页 六行', d.querySelectorAll('.csp-rate-table .d1-rate-row').length === 6);
       ok('CSP费率页 0.30%', html().includes('0.30%'));
       ok('CSP费率页 无不收费', !html().includes('不收费'));
       const rateRows = Array.from(d.querySelectorAll('.csp-rate-table .d1-rate-row'));
-      ok('CSP费率页 D1 行含成本+下限列', rateRows.length === 2 && rateRows[0].querySelectorAll('td').length === 7 && rateRows[1].querySelectorAll('td').length === 6);
+      ok('CSP费率页 六行产品名与OMP一致', JSON.stringify(rateRows.map(r => r.children[0].textContent)) === JSON.stringify(['D1结算收费笔笔收手续费','D1结算收费笔笔收保底','D1结算收费笔笔收封顶','D1结算收费节假日收手续费','D1结算收费节假日收保底','D1结算收费节假日收封顶']));
+      ok('CSP费率页 每行7列', rateRows.every(r => r.querySelectorAll('td').length === 7));
       const rateCells = rateRows[0].querySelectorAll('td');
-      const costTexts = [rateCells[1].textContent, rateCells[2].textContent, rateCells[3].textContent];
-      const limitTexts = [rateCells[4].textContent, rateCells[5].textContent, rateCells[6].textContent];
-      ok('CSP费率页 商户签约下限默认=签约成本', JSON.stringify(costTexts) === JSON.stringify(limitTexts) && costTexts.some(t => t.includes('0.30')));
+      ok('CSP费率页 商户签约下限默认=签约成本', rateCells[1].textContent === rateCells[4].textContent && rateCells[1].textContent.includes('0.30'));
 
       // 5 OMP 费率/权限/历史
       click('[data-go="omp-rate"]');
       await wait(150);
       ok('OMP费率页 6行', d.querySelectorAll('.omp-real-rate-table .d1-rate-row').length === 6);
+      const ompRows = Array.from(d.querySelectorAll('.omp-real-rate-table .d1-rate-row'));
+      ok('OMP费率页 产品名称列对齐', ompRows.every(r => r.children.length === 5 && r.children[0].textContent.startsWith('D1结算收费')));
       ok('OMP费率页 0.30%', html().includes('0.30%'));
       ok('OMP费率页 无不收费', !html().includes('不收费'));
       click('[data-go="omp-permission"]');
@@ -172,6 +173,7 @@ frame.addEventListener('load', () => {
       ok('审批页 D1结算收费', html().includes('D1结算收费'));
       ok('审批页对比分组 2', d.querySelectorAll('.change-compare-group').length === 2);
       ok('审批页含 0.22', html().includes('0.22'));
+      ok('审批页保底封顶非必填', Array.from(d.querySelectorAll('.change-compare-line span:first-child')).filter(e => /保底值|封顶值/.test(e.textContent)).every(e => !e.classList.contains('req')));
 
       // 10 下级费率设置：两组完整矩阵均可编辑
       w.D1.go('csp-sub-rate');

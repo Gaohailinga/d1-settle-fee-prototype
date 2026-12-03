@@ -154,7 +154,7 @@ D1.rateMatrixRows = function (kind) {
     const rows = g.fields.map(f => {
       const error = D1.rateMatrixError ? D1.rateMatrixError(kind, g.sub, f.key) : '';
       const input = `<input class="std-input" data-rate-kind="${prefix}" data-open-rate-method="${g.sub}" data-open-rate-key="${f.key}" inputmode="decimal" value="${D1.escape(matrix[g.sub][f.key])}" placeholder="请输入">`;
-      return D1.row(`${f.label}（${f.unit}）`, input, { req: true, field: `${prefix}-${g.sub}-${f.key}`, error });
+      return D1.row(`${f.label}（${f.unit}）`, input, { req: f.key !== 'min' && f.key !== 'max', field: `${prefix}-${g.sub}-${f.key}`, error });
     }).join('');
     return `<div class="std-sub"><div class="std-sub-t">${g.sub}</div>${rows}</div>`;
   }).join('');
@@ -237,7 +237,10 @@ D1.changeFeeDetail = function (oldFee, newFee) {
   const oldMatrix = D1.feeMatrix(oldFee);
   const newMatrix = D1.feeMatrix(newFee);
   const fields = [ { key: 'percentage', label: '百分比费率 (%)' }, { key: 'fixed', label: '固定值费率 (元/笔)' }, { key: 'min', label: '保底值 (元)' }, { key: 'max', label: '封顶值 (元)' } ];
-  const value = (matrix, method, key) => D1.formatFeeNumber(matrix[method][key]) || '0';
+  const value = (matrix, method, key) => {
+    const raw = matrix[method][key];
+    return raw === '' || raw === null || raw === undefined ? '未配置' : (D1.formatFeeNumber(raw) || '0');
+  };
   const comparison = D1.RATE_METHODS.map(method => {
     const rows = fields.map(f => D1.changeRateCompare(`D1结算收费 · ${method}`, f.label, value(oldMatrix, method, f.key), value(newMatrix, method, f.key))).join('');
     return `<div class="change-compare-group"><div class="change-compare-subtitle">${method}</div>${rows}</div>`;

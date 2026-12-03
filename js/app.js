@@ -107,7 +107,7 @@ D1.showLimitModal = function () {
   D1.modal('提示', `<div class="modal-message"><div class="modal-message-icon">!</div><div><strong>封顶值需大于保底值</strong><p>保底值与封顶值均已填写且不为 0 时，封顶值必须大于保底值，请调整后重新提交。</p></div></div>`, '<button class="button button-primary" data-action="close-modal">知道了</button>', 'modal-sm');
 };
 
-/* 产品开通填写页独立费率校验：全部平铺，0 表示不收费 */
+/* 产品开通填写页独立费率校验：全部平铺，0 表示不收费；保底/封顶非必填 */
 D1.openRateMatrix = function () {
   const fee = D1.state.open;
   return fee.rateMatrix || (fee.rateMatrix = D1.createOpenRateMatrix());
@@ -117,7 +117,7 @@ D1.openRateError = function (method, key) {
   const group = D1.openRateMatrix()[method] || {};
   const value = String(group[key] ?? '').trim();
   const label = { percentage: '百分比费率', fixed: '固定值费率', min: '保底值', max: '封顶值' }[key] || '费率';
-  if (value === '') return '请填写';
+  if (value === '') return key === 'min' || key === 'max' ? '' : '请填写';
   const decimals = key === 'percentage' ? 4 : 2;
   if (!new RegExp(`^\\d+(?:\\.\\d{1,${decimals}})?$`).test(value)) return `${label}须不小于 0 且最多 ${decimals} 位小数`;
   const number = Number(value);
@@ -494,8 +494,8 @@ document.getElementById('reset-demo').addEventListener('click', () => {
   Object.assign(D1.state, {
     products: ['D+1收费'],
     productFees: {},
-    open: { settleTime: '次自然日结算', chargeType: '不收费', rateTypes: [], rate: '0', fixedRate: '0', min: '0', max: '0', material: false, rateMatrix: D1.createOpenRateMatrix() },
-    change: { settleTime: '次自然日结算', chargeType: '笔笔收', rateTypes: ['百分比'], rate: '0.35', fixedRate: '0', min: '0', max: '0', material: false },
+    open: { settleTime: '次自然日结算', chargeType: '不收费', rateTypes: [], rate: '0', fixedRate: '0', min: '', max: '', material: false, rateMatrix: D1.createOpenRateMatrix() },
+    change: { settleTime: '次自然日结算', chargeType: '笔笔收', rateTypes: ['百分比'], rate: '0.35', fixedRate: '0', min: '', max: '', material: false },
     orgD1Enabled: false, d1BundleOpen: false,
     profitPolicy: 'month1',
     settlementPermission: { d1: true, d1Fee: false },

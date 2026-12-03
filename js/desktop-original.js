@@ -328,22 +328,21 @@ D1.renderOmpOrder = function () {
 D1.bankOrgs = [['99751919', '曹县億柯凯瑞箱包店'], ['59373123', '曹县億柯凯瑞箱包店-066'], ['86357747', '曹县億柯凯瑞箱包店-y02']];
 D1.bankOrgName = function (orgId) { const hit = D1.bankOrgs.find(o => o[0] === orgId); return hit ? hit[1] : orgId; };
 
-/* OMP 机构历史记录：工单造成的权限与费率变更落库展示，操作人「工单变更」 */
+/* OMP 机构历史记录：保持原页面格式，仅兼容 D1结算收费 变更内容 */
 D1.renderOmpHistory = function () {
   const fee = D1.currentFee();
   const rows = [
-    ['1', '2026-11-23 11:20', '99751919', D1.bankOrgName('99751919'), '产品开通', `D1结算收费：产品权限 未开通 → 已开通；签约费率 ${D1.feeText(fee)}`, '工单变更'],
-    ['2', '2026-11-23 11:20', '99751919', D1.bankOrgName('99751919'), '费率信息变更', `D1结算收费：签约费率 笔笔收 0.38% → ${D1.feeText(fee)}；原费率记录作废`, '工单变更'],
-    ['3', '2025-11-13 16:42', '59373123', D1.bankOrgName('59373123'), '运营手工修改', '智慧营销：签约费率 0.25% → 0.23%', '运营-怼怼']
+    ['2026-11-23 11:20', `D1结算收费：产品权限 未开通 → 已开通；签约费率 ${D1.feeText(fee)}`, 'SYSTEM'],
+    ['2026-11-23 11:20', `D1结算收费：签约费率 笔笔收 0.38% → ${D1.feeText(fee)}；原费率记录作废`, 'SYSTEM'],
+    ['2025-11-13 16:42', '智慧营销：签约费率 0.25% → 0.23%', 'SYSTEM']
   ];
   const content = `<div class="desktop-breadcrumb">机构管理 <span>›</span> 合作机构管理 <span>›</span> <strong>历史记录</strong></div>
     <section class="desktop-card"><div class="omp-filter-grid">
-      <label>机构编号：<input class="desktop-input" placeholder="请输入机构编号"></label>
-      <label>变更类型：<select class="desktop-select"><option>请选择</option><option>产品开通</option><option>费率信息变更</option><option>运营手工修改</option></select></label>
+      <label>合作企业：<input class="desktop-input" placeholder="请输入合作机构名称"></label>
+      <label>关键字：<input class="desktop-input" placeholder="请输入关键字"></label>
       <label>操作人：<input class="desktop-input" placeholder="请输入操作人"></label>
-      <label>变更时间：<input class="desktop-input" value="2026-01-01 ~ 2026-12-31" readonly></label>
     </div><div class="omp-filter-actions"><span style="flex:1"></span><button class="button button-secondary" data-action="omp-reset">重置</button><button class="button button-primary" data-action="omp-query">查询</button></div></section>
-    <section class="desktop-card"><div class="desktop-table-wrap"><table class="desktop-table"><thead><tr><th>序号</th><th>变更时间</th><th>机构编号</th><th>机构名称</th><th>工单类型</th><th>变更内容</th><th>操作人</th></tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="table-footnote">${D1.icon('info')}由「产品开通」「费率信息变更」工单造成的机构信息变更，操作人统一为「工单变更」；历史记录只读，仅支持查询。</div></section>`;
+    <section class="desktop-card"><div class="desktop-table-wrap"><table class="desktop-table"><thead><tr><th>时间</th><th>变更内容</th><th>操作人</th></tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="table-footnote">${D1.icon('info')}历史记录页面格式样式保持不变，仅兼容 D1结算收费 变更内容；历史记录只读，仅支持查询。</div></section>`;
   return D1.ompShell('合作机构管理', content);
 };
 

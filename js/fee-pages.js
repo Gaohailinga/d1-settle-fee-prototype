@@ -118,19 +118,17 @@ D1.rateHistory = function () {
 D1.cspD1RateRow = function () {
   const fee = D1.state.effective;
   const matrix = D1.feeMatrix(fee);
-  const cell = group => {
-    const rate = D1.matrixGroupText(group);
-    const min = D1.rateMoney(group.min);
-    const max = D1.rateMoney(group.max);
-    return `<td>${rate}</td><td>${min}</td><td>${max}</td>`;
-  };
-  return D1.RATE_METHODS.map((method, index) => {
+  const money = (group, key) => D1.rateMoney(group[key]);
+  const rows = [];
+  D1.RATE_METHODS.forEach(method => {
     const group = matrix[method];
-    const nameCell = index === 0
-      ? `<td rowspan="2"><strong>D1结算收费</strong><span class="rate-row-sub">${D1.rateMode(fee)}</span></td>`
-      : '';
-    return `<tr class="d1-rate-row d1-rate-row-${index}">${nameCell}${cell(group)}</tr>`;
-  }).join('');
+    rows.push(
+      `<tr class="d1-rate-row"><td>D1结算收费${method}手续费</td><td>${D1.matrixGroupText(group)}</td><td>--</td><td>--</td><td>${D1.matrixGroupText(group)}</td><td>--</td><td>--</td></tr>`,
+      `<tr class="d1-rate-row"><td>D1结算收费${method}保底</td><td>--</td><td>${money(group, 'min')}</td><td>--</td><td>--</td><td>${money(group, 'min')}</td><td>--</td></tr>`,
+      `<tr class="d1-rate-row"><td>D1结算收费${method}封顶</td><td>--</td><td>--</td><td>${money(group, 'max')}</td><td>--</td><td>--</td><td>${money(group, 'max')}</td></tr>`
+    );
+  });
+  return rows.join('');
 };
 
 D1.renderCspRates = function () {
@@ -175,9 +173,9 @@ D1.ompD1RateRows = function () {
     const min = Number(group.min) > 0 ? `${D1.rateNumber(group.min)}元` : '--';
     const max = Number(group.max) > 0 ? `${D1.rateNumber(group.max)}元` : '--';
     rows.push(
-      `<tr class="d1-rate-row"><td rowspan="3"><strong>D1结算收费</strong><span class="rate-row-sub">${method} · 次自然日结算</span></td><td>${method} 手续费</td><td>${charge}</td><td>${charge}</td><td>--</td><td>${charge}</td></tr>`,
-      `<tr class="d1-rate-row"><td>${method} 保底</td><td>${min}</td><td>${min}</td><td>--</td><td>${min}</td></tr>`,
-      `<tr class="d1-rate-row"><td>${method} 封顶</td><td>${max}</td><td>${max}</td><td>--</td><td>${max}</td></tr>`
+      `<tr class="d1-rate-row"><td>D1结算收费${method}手续费</td><td>${charge}</td><td>${charge}</td><td>--</td><td>${charge}</td></tr>`,
+      `<tr class="d1-rate-row"><td>D1结算收费${method}保底</td><td>${min}</td><td>${min}</td><td>--</td><td>${min}</td></tr>`,
+      `<tr class="d1-rate-row"><td>D1结算收费${method}封顶</td><td>${max}</td><td>${max}</td><td>--</td><td>${max}</td></tr>`
     );
   });
   return rows.join('');
