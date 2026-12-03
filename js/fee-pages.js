@@ -51,7 +51,7 @@ D1.meta['csp-rates'] = {
 };
 D1.meta['omp-rate'] = {
   title: 'OMP 机构费率', context: 'OMP · 机构管理 · 合作机构管理 · 基础配置 · 费率信息',
-  notes: ['按统一门户系统真实页面复刻增值产品费率表格。', 'D1结算收费 的产品名称按「收费方式＋计费项」完整命名：笔笔收、节假日收各四行（百分比、固定值、保底、封顶），共 8 行。', '百分比、固定值、保底、封顶分别展示签约费率、服务商下限、上限与客户端默认显示费率，不适用维度以 -- 展示。', '签约费率、服务商下限、客户端默认显示费率同取工单审核通过值；上限未配置以 -- 展示。', '工单未填写保底值、封顶值时，保底按 0、封顶按 999999999 展示。'],
+  notes: ['按统一门户系统真实页面复刻增值产品费率表格。', 'D1结算收费 的产品名称按「收费方式＋计费项」完整命名：笔笔收、节假日收各四行（百分比、固定值、保底、封顶），共 8 行。', '与 CSP 机构费率展示同口径：百分比、固定值只在「签约费率」与「客户端默认显示费率」列展示数值，保底落「下限」列、封顶落「上限」列，其余维度列以 -- 占位。', '签约费率与客户端默认显示费率取工单审核通过值；保底、封顶取工单审核通过值，工单未填写时保底按 0 元、封顶按 999999999 元展示。'],
   callout: '签约前保留原生效配置；配置失败不覆盖旧值，历史记录只读。',
   demos: [['模拟配置失败', 'demo-config-fail'], ['重试失败配置项', 'demo-config-retry']]
 };
@@ -170,7 +170,7 @@ D1.renderCspRates = function () {
   </section>`;
 };
 
-/* OMP 机构费率：D1结算收费同样按「收费方式＋计费项」完整命名拆行，百分比与固定值分列展示 */
+/* OMP 机构费率：与 CSP 同口径——D1结算收费按「收费方式＋计费项」完整命名拆行，每个计费项只在对应维度列展示数值 */
 D1.ompD1RateRows = function () {
   const fee = D1.state.effective;
   const matrix = D1.feeMatrix(fee);
@@ -182,10 +182,10 @@ D1.ompD1RateRows = function () {
     const min = `${D1.limitNumber(group.min, D1.DEFAULT_LIMIT_MIN)}元`;
     const max = `${D1.limitNumber(group.max, D1.DEFAULT_LIMIT_MAX)}元`;
     rows.push(
-      `<tr class="d1-rate-row"><td>D1结算收费${method}百分比</td><td>${percentage}</td><td>${percentage}</td><td>--</td><td>${percentage}</td></tr>`,
-      `<tr class="d1-rate-row"><td>D1结算收费${method}固定值</td><td>${fixed}</td><td>${fixed}</td><td>--</td><td>${fixed}</td></tr>`,
-      `<tr class="d1-rate-row"><td>D1结算收费${method}保底</td><td>${min}</td><td>${min}</td><td>--</td><td>${min}</td></tr>`,
-      `<tr class="d1-rate-row"><td>D1结算收费${method}封顶</td><td>${max}</td><td>${max}</td><td>--</td><td>${max}</td></tr>`
+      `<tr class="d1-rate-row"><td>D1结算收费${method}百分比</td><td>${percentage}</td><td>--</td><td>--</td><td>${percentage}</td></tr>`,
+      `<tr class="d1-rate-row"><td>D1结算收费${method}固定值</td><td>${fixed}</td><td>--</td><td>--</td><td>${fixed}</td></tr>`,
+      `<tr class="d1-rate-row"><td>D1结算收费${method}保底</td><td>--</td><td>${min}</td><td>--</td><td>--</td></tr>`,
+      `<tr class="d1-rate-row"><td>D1结算收费${method}封顶</td><td>--</td><td>--</td><td>${max}</td><td>--</td></tr>`
     );
   });
   return rows.join('');

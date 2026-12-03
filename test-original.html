@@ -111,8 +111,8 @@ frame.addEventListener('load', () => {
       const ompDefaultRows = Array.from(d.querySelectorAll('.omp-real-rate-table .d1-rate-row')).map(tr => Array.from(tr.children).map(td => td.textContent.trim()));
       const ompMinRow = ompDefaultRows.find(cells => cells[0].includes('笔笔收保底'));
       const ompMaxRow = ompDefaultRows.find(cells => cells[0].includes('笔笔收封顶'));
-      ok('OMP未填保底默认0元', ompMinRow && ompMinRow[1] === '0.00元' && ompMinRow[2] === '0.00元' && ompMinRow[4] === '0.00元' && ompMinRow[3] === '--');
-      ok('OMP未填封顶默认999999999元', ompMaxRow && ompMaxRow[1] === '999999999.00元' && ompMaxRow[2] === '999999999.00元' && ompMaxRow[4] === '999999999.00元' && ompMaxRow[3] === '--');
+      ok('OMP未填保底默认0元', ompMinRow && ompMinRow[1] === '--' && ompMinRow[2] === '0.00元' && ompMinRow[3] === '--' && ompMinRow[4] === '--');
+      ok('OMP未填封顶默认999999999元', ompMaxRow && ompMaxRow[1] === '--' && ompMaxRow[2] === '--' && ompMaxRow[3] === '999999999.00元' && ompMaxRow[4] === '--');
       Object.assign(w.D1.state.effective.rateMatrix['笔笔收'], savedLimit);
       w.D1.go('csp-rates');
       await wait(120);
@@ -126,6 +126,10 @@ frame.addEventListener('load', () => {
       ok('OMP费率页 产品名称列对齐', ompRows.every(r => r.children.length === 5 && r.children[0].textContent.startsWith('D1结算收费')));
       ok('OMP费率页 产品名与CSP口径一致', JSON.stringify(ompRows.map(r => r.children[0].textContent)) === JSON.stringify(['D1结算收费笔笔收百分比','D1结算收费笔笔收固定值','D1结算收费笔笔收保底','D1结算收费笔笔收封顶','D1结算收费节假日收百分比','D1结算收费节假日收固定值','D1结算收费节假日收保底','D1结算收费节假日收封顶']));
       ok('OMP费率页 百分比与固定值分列', ompRows[0].children[1].textContent.includes('%') && ompRows[1].children[1].textContent.includes('元/笔'));
+      ok('OMP费率页 百分比行只落签约费率与默认列', ompRows[0].children[2].textContent.trim() === '--' && ompRows[0].children[3].textContent.trim() === '--' && ompRows[0].children[4].textContent.includes('%'));
+      ok('OMP费率页 固定值行只落签约费率与默认列', ompRows[1].children[2].textContent.trim() === '--' && ompRows[1].children[3].textContent.trim() === '--' && ompRows[1].children[4].textContent.includes('元/笔'));
+      ok('OMP费率页 保底落下限列', ompRows[2].children[1].textContent.trim() === '--' && ompRows[2].children[2].textContent.includes('元') && ompRows[2].children[3].textContent.trim() === '--' && ompRows[2].children[4].textContent.trim() === '--');
+      ok('OMP费率页 封顶落上限列', ompRows[3].children[1].textContent.trim() === '--' && ompRows[3].children[2].textContent.trim() === '--' && ompRows[3].children[3].textContent.includes('元') && ompRows[3].children[4].textContent.trim() === '--');
       ok('OMP费率页 0.30%', html().includes('0.30%'));
       ok('OMP费率页 无不收费', !html().includes('不收费'));
       click('[data-go="omp-permission"]');
