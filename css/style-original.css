@@ -3,10 +3,13 @@
 @import url("desktop-original.css");
 @import url("desktop-exact.css");
 @import url("components-original.css");
-@import url("standard.css?v=20261203-15");
+@import url("standard.css?v=20261203-16");
 @import url("fee-pages.css");
 
 /* OMP 机构费率设置页：对齐真实系统表头层级与数值单位（百分比带 %、金额带元） */
 .omp-real-rate-table th.product-col,.omp-real-rate-table td.product-col{text-align:center}
 .omp-real-rate-table thead tr:first-child th{background:#f4f6f9}
 .omp-real-rate-table tbody td{white-space:nowrap}
+
+/* 下级机构费率设置页：D1 拆为八行后由 9 列收为 7 列，最小宽度按三列一组收紧，避免多余横向滚动 */
+.sub-rate-table{min-width:1020px}
