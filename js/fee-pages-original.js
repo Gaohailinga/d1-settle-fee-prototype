@@ -51,7 +51,7 @@ D1.meta['csp-rates'] = {
 };
 D1.meta['omp-rate'] = {
   title: 'OMP 机构费率', context: 'OMP · 机构管理 · 合作机构管理 · 基础配置 · 费率信息',
-  notes: ['按统一门户系统真实页面复刻增值产品费率表格。', 'D1结算收费 的产品名称按「收费方式＋计费项」完整命名：笔笔收、节假日收各四行（百分比、固定值、保底、封顶），共 8 行。', '与 CSP 机构费率展示同口径：百分比、固定值只在「签约费率」与「客户端默认显示费率」列展示数值，保底落「下限」列、封顶落「上限」列，其余维度列以 -- 占位。', '签约费率与客户端默认显示费率取工单审核通过值；保底、封顶取工单审核通过值，工单未填写时保底按 0 元、封顶按 999999999 元展示。'],
+  notes: ['按统一门户系统真实页面复刻增值产品费率表格。', 'D1结算收费 的产品名称按「收费方式＋计费项」完整命名：笔笔收、节假日收各四行（百分比、固定值、保底、封顶），共 8 行。', '表头按真实系统分「支付类型｜签约信息（费率）｜服务商可设定维度（下限、上限、客户端默认显示费率）」，与 CSP 机构费率展示同口径：百分比、固定值只在「费率」与「客户端默认显示费率」列展示数值，保底落「下限」列、封顶落「上限」列，其余列以 -- 占位。', '费率数值按单位展示：百分比费率带 %，固定值与保底、封顶金额带「元」，网络虚拟类商户费率同样带 %，未配置项以 -- 展示。', '签约费率与客户端默认显示费率取工单审核通过值；保底、封顶取工单审核通过值，工单未填写时保底按 0 元、封顶按 999999999 元展示。'],
   callout: '签约前保留原生效配置；配置失败不覆盖旧值，历史记录只读。',
   demos: [['模拟配置失败', 'demo-config-fail'], ['重试失败配置项', 'demo-config-retry']]
 };
@@ -164,7 +164,7 @@ D1.ompD1RateRows = function () {
   D1.RATE_METHODS.forEach(method => {
     const group = matrix[method];
     const percentage = `${D1.rateNumber(group.percentage)}%`;
-    const fixed = `${D1.rateNumber(group.fixed)}元/笔`;
+    const fixed = `${D1.rateNumber(group.fixed)}元`;
     const min = `${D1.limitNumber(group.min, D1.DEFAULT_LIMIT_MIN)}元`;
     const max = `${D1.limitNumber(group.max, D1.DEFAULT_LIMIT_MAX)}元`;
     rows.push(
@@ -180,24 +180,24 @@ D1.ompD1RateRows = function () {
 D1.renderOmpRate = function () {
   const content = `<div class="omp-rate-backdrop"><section class="omp-rate-panel" aria-label="增值产品费率">
     <header class="omp-rate-panel-header"><h2>增值产品费率</h2><span>生效时间：${D1.state.rateUpdatedAt}</span></header>
-    <div class="real-rate-table-wrap"><table class="real-rate-table omp-real-rate-table"><thead><tr><th rowspan="2" class="rate-group-col"></th><th rowspan="2" class="product-col">产品名称</th><th rowspan="2">签约费率</th><th colspan="3">服务商可设定维度</th></tr><tr><th>下限</th><th>上限</th><th>客户端默认显示费率</th></tr></thead>
+    <div class="real-rate-table-wrap"><table class="real-rate-table omp-real-rate-table"><thead><tr><th rowspan="2" class="rate-group-col"></th><th rowspan="2" class="product-col">支付类型</th><th>签约信息</th><th colspan="3">服务商可设定维度</th></tr><tr><th>费率</th><th>下限</th><th>上限</th><th>客户端默认显示费率</th></tr></thead>
       <tbody><tr><td rowspan="21" class="rate-group-name">增值产品费率</td>
-        <td>余额分账服务费率</td><td>0.1%</td><td>0.12%</td><td>1%</td><td>0.5%</td></tr>
+        <td>余额分账服务费率</td><td>0.10%</td><td>0.12%</td><td>1.00%</td><td>0.50%</td></tr>
         <tr><td>余额分账保底</td><td>0.13元</td><td>0.14元</td><td>2.22元</td><td>0.15元</td></tr>
-        <tr><td>余额分账封顶</td><td>0.16元</td><td>0.17元</td><td>3元</td><td>0.18元</td></tr>
-        <tr><td>订单分账服务费率</td><td>0.19%</td><td>0.555%</td><td>1%</td><td>1%</td></tr>
-        <tr><td>订单分账保底</td><td>0.22元</td><td>0.2元</td><td>4元</td><td>0.24元</td></tr>
-        <tr><td>订单分账封顶</td><td>0.25元</td><td>0.25元</td><td>5元</td><td>0.27元</td></tr>
-        <tr><td>营销转费率</td><td>0.28%</td><td>0.29%</td><td>1%</td><td>0.3%</td></tr>
-        <tr><td>营销转保底</td><td>0.31元</td><td>0.31元</td><td>6元</td><td>0.31元</td></tr>
-        <tr><td>营销转封顶</td><td>0.34元</td><td>0.34元</td><td>7元</td><td>0.34元</td></tr>
+        <tr><td>余额分账封顶</td><td>0.16元</td><td>0.17元</td><td>3.00元</td><td>0.18元</td></tr>
+        <tr><td>订单分账服务费率</td><td>0.19%</td><td>0.56%</td><td>1.00%</td><td>1.00%</td></tr>
+        <tr><td>订单分账保底</td><td>0.22元</td><td>0.20元</td><td>4.00元</td><td>0.24元</td></tr>
+        <tr><td>订单分账封顶</td><td>0.25元</td><td>0.25元</td><td>5.00元</td><td>0.27元</td></tr>
+        <tr><td>营销转费率</td><td>0.28%</td><td>0.29%</td><td>1.00%</td><td>0.30%</td></tr>
+        <tr><td>营销转保底</td><td>0.31元</td><td>0.31元</td><td>6.00元</td><td>0.31元</td></tr>
+        <tr><td>营销转封顶</td><td>0.34元</td><td>0.34元</td><td>7.00元</td><td>0.34元</td></tr>
         <tr><td>订单分账资金管理费</td><td>0.22%</td><td>0.22%</td><td>0.66%</td><td>0.22%</td></tr>
         <tr><td>余额分账资金管理费</td><td>0.33%</td><td>0.33%</td><td>0.88%</td><td>0.33%</td></tr>
-        <tr><td>代付-按笔收费</td><td>0.5元</td><td>0.8元</td><td>9元</td><td>1元</td></tr>
-        <tr><td>代付-按年收费</td><td>0.5元</td><td>0元</td><td>99999999元</td><td>0元</td></tr>
+        <tr><td>代付-按笔收费</td><td>0.50元</td><td>0.80元</td><td>9.00元</td><td>1.00元</td></tr>
+        <tr><td>代付-按年收费</td><td>0.50元</td><td>0.00元</td><td>99999999.00元</td><td>0.00元</td></tr>
         ${D1.ompD1RateRows()}
       </tbody></table></div>
-    <section class="omp-virtual-fee"><h3>网络虚拟类商户费率</h3><table class="real-rate-table"><thead><tr><th rowspan="2" class="rate-group-col"></th><th rowspan="2">支付类型</th><th>签约信息</th><th colspan="3">服务商可设定维度</th></tr><tr><th>费率</th><th>下限</th><th>上限</th><th>客户端默认显示费率</th></tr></thead><tbody><tr><td rowspan="2" class="rate-group-name">二维码</td><td>抖音借记卡</td><td>%</td><td>%</td><td>%</td><td>%</td></tr><tr><td>抖音贷记卡</td><td>%</td><td>%</td><td>%</td><td>%</td></tr></tbody></table></section>
+    <section class="omp-virtual-fee"><h3>网络虚拟类商户费率</h3><table class="real-rate-table omp-real-rate-table"><thead><tr><th rowspan="2" class="rate-group-col"></th><th rowspan="2" class="product-col">支付类型</th><th>签约信息</th><th colspan="3">服务商可设定维度</th></tr><tr><th>费率</th><th>下限</th><th>上限</th><th>客户端默认显示费率</th></tr></thead><tbody><tr><td rowspan="2" class="rate-group-name">二维码</td><td>抖音借记卡</td><td>0.23%</td><td>0.23%</td><td>1.00%</td><td>0.23%</td></tr><tr><td>抖音贷记卡</td><td>0.23%</td><td>0.23%</td><td>1.00%</td><td>0.23%</td></tr></tbody></table></section>
     <footer class="omp-rate-panel-footer"><button class="button button-primary" data-action="edit-org-rate">编 辑</button><div class="omp-rate-meta"><button class="link" data-action="edit-org-rate">入网鉴权配置</button><button class="link" data-action="edit-org-rate">风控控制</button></div></footer>
   </section></div>`;
   return D1.ompShell('合作机构管理', content);
