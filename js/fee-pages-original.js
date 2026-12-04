@@ -45,7 +45,7 @@ D1.meta['csp-sub-rate'] = {
 };
 D1.meta['csp-rates'] = {
   title: 'CSP 机构费率', context: 'CSP · 机构管理 · 本机构管理 · 机构费率',
-  notes: ['按真实机构管理平台复刻外卡特殊费率、增值产品签约费率分组。', 'D1结算收费 的产品名称按「收费方式＋计费项」完整命名：笔笔收、节假日收各平铺百分比、固定值、保底、封顶四行，共 8 行。', '签约成本与商户签约下限两组均包含百分比费率(%)、固定值费率(元/笔)、保底服务费(元)、封顶服务费(元) 四列；每行只在对应用途列展示数值，其余列以 -- 占位。', '签约完成且配置成功后读取生效值；未配置和未开通以 -- 展示。', '工单未填写保底值、封顶值时，保底服务费按 0、封顶服务费按 999999999 展示。'],
+  notes: ['按真实机构管理平台复刻外卡特殊费率、增值产品签约费率分组。', 'D1结算收费 的产品名称按「收费方式＋计费项」完整命名：笔笔收、节假日收各平铺百分比、固定值、保底、封顶四行，共 8 行。', '签约成本与商户签约下限两组均包含百分比费率、固定值费率、保底服务费、封顶服务费四列；每行只在对应用途列展示数值，其余列以 -- 占位。', '费率数值按单位展示，与 OMP 机构费率展示一致：百分比费率带 %，固定值费率与保底、封顶服务费带「元」，表头不再重复标注单位。', '签约完成且配置成功后读取生效值；未配置和未开通以 -- 展示。', '工单未填写保底值、封顶值时，保底服务费按 0 元、封顶服务费按 999999999 元展示。'],
   callout: 'D1结算收费以 D1结算收费笔笔收百分比、D1结算收费笔笔收固定值、D1结算收费笔笔收保底、D1结算收费笔笔收封顶 等完整名称展示，节假日收同理。',
   demos: [['查看历史配置', 'demo-rate-history'], ['填入费率示例', 'demo-rate-percent']]
 };
@@ -119,9 +119,9 @@ D1.cspD1RateRow = function () {
     const limitGroup = limit[method];
     rows.push(
       `<tr class="d1-rate-row"><td>D1结算收费${method}百分比</td><td>${D1.rateNumber(group.percentage)}%</td><td>--</td><td>--</td><td>--</td><td>${D1.rateNumber(limitGroup.percentage)}%</td><td>--</td><td>--</td><td>--</td></tr>`,
-      `<tr class="d1-rate-row"><td>D1结算收费${method}固定值</td><td>--</td><td>${D1.rateNumber(group.fixed)}</td><td>--</td><td>--</td><td>--</td><td>${D1.rateNumber(limitGroup.fixed)}</td><td>--</td><td>--</td></tr>`,
-      `<tr class="d1-rate-row"><td>D1结算收费${method}保底</td><td>--</td><td>--</td><td>${money(group, 'min')}</td><td>--</td><td>--</td><td>--</td><td>${money(limitGroup, 'min')}</td><td>--</td></tr>`,
-      `<tr class="d1-rate-row"><td>D1结算收费${method}封顶</td><td>--</td><td>--</td><td>--</td><td>${money(group, 'max')}</td><td>--</td><td>--</td><td>--</td><td>${money(limitGroup, 'max')}</td></tr>`
+      `<tr class="d1-rate-row"><td>D1结算收费${method}固定值</td><td>--</td><td>${D1.rateNumber(group.fixed)}元</td><td>--</td><td>--</td><td>--</td><td>${D1.rateNumber(limitGroup.fixed)}元</td><td>--</td><td>--</td></tr>`,
+      `<tr class="d1-rate-row"><td>D1结算收费${method}保底</td><td>--</td><td>--</td><td>${money(group, 'min')}元</td><td>--</td><td>--</td><td>--</td><td>${money(limitGroup, 'min')}元</td><td>--</td></tr>`,
+      `<tr class="d1-rate-row"><td>D1结算收费${method}封顶</td><td>--</td><td>--</td><td>--</td><td>${money(group, 'max')}元</td><td>--</td><td>--</td><td>--</td><td>${money(limitGroup, 'max')}元</td></tr>`
     );
   });
   return rows.join('');
@@ -136,16 +136,16 @@ D1.renderCspRates = function () {
     <section class="csp-rate-section ${D1.state.rateSections.valueAdded ? '' : 'collapsed'}">
       <header><h2>增值产品签约费率</h2><button data-action="toggle-rate-section" data-section="valueAdded">${D1.state.rateSections.valueAdded ? '收起' : '展示'} ${D1.chev(!D1.state.rateSections.valueAdded)}</button></header>
       <div class="csp-rate-section-body"><div class="real-rate-table-wrap"><table class="real-rate-table csp-rate-table">
-        <thead><tr><th rowspan="2" class="product-col">产品类型</th><th colspan="4">签约成本</th><th colspan="4"><span class="help-dot">1</span>商户签约下限</th></tr><tr><th>百分比费率(%)</th><th>固定值费率(元/笔)</th><th><span class="help-dot">2</span>保底服务费(元)</th><th><span class="help-dot">3</span>封顶服务费(元)</th><th>百分比费率(%)</th><th>固定值费率(元/笔)</th><th><span class="help-dot">2</span>保底服务费(元)</th><th><span class="help-dot">3</span>封顶服务费(元)</th></tr></thead>
+        <thead><tr><th rowspan="2" class="product-col">产品类型</th><th colspan="4">签约成本</th><th colspan="4"><span class="help-dot">1</span>商户签约下限</th></tr><tr><th>百分比费率</th><th>固定值费率</th><th><span class="help-dot">2</span>保底服务费</th><th><span class="help-dot">3</span>封顶服务费</th><th>百分比费率</th><th>固定值费率</th><th><span class="help-dot">2</span>保底服务费</th><th><span class="help-dot">3</span>封顶服务费</th></tr></thead>
         <tbody>
-          <tr><td>订单分账服务费</td><td>0.10</td><td>--</td><td>0.00</td><td>99999.99</td><td>0.10</td><td>--</td><td>0.00</td><td>99999.99</td></tr>
-          <tr><td>订单分账资金管理费</td><td>0.10</td><td>--</td><td>--</td><td>--</td><td>0.10</td><td>--</td><td>--</td><td>--</td></tr>
-          <tr><td>余额分账服务费</td><td>0.00</td><td>--</td><td>0.00</td><td>0.00</td><td>0.00</td><td>--</td><td>0.00</td><td>0.00</td></tr>
-          <tr><td>余额分账资金管理费</td><td>0.00</td><td>--</td><td>--</td><td>--</td><td>0.00</td><td>--</td><td>--</td><td>--</td></tr>
-          <tr><td>提现--D0快捷到账</td><td>0.20</td><td>--</td><td>0.00</td><td>99999.00</td><td>0.00</td><td>--</td><td>0.00</td><td>99999.00</td></tr>
+          <tr><td>订单分账服务费</td><td>0.10%</td><td>--</td><td>0.00元</td><td>99999.99元</td><td>0.10%</td><td>--</td><td>0.00元</td><td>99999.99元</td></tr>
+          <tr><td>订单分账资金管理费</td><td>0.10%</td><td>--</td><td>--</td><td>--</td><td>0.10%</td><td>--</td><td>--</td><td>--</td></tr>
+          <tr><td>余额分账服务费</td><td>0.00%</td><td>--</td><td>0.00元</td><td>0.00元</td><td>0.00%</td><td>--</td><td>0.00元</td><td>0.00元</td></tr>
+          <tr><td>余额分账资金管理费</td><td>0.00%</td><td>--</td><td>--</td><td>--</td><td>0.00%</td><td>--</td><td>--</td><td>--</td></tr>
+          <tr><td>提现--D0快捷到账</td><td>0.20%</td><td>--</td><td>0.00元</td><td>99999.00元</td><td>0.00%</td><td>--</td><td>0.00元</td><td>99999.00元</td></tr>
           <tr><td>提现--全部余额次日到账</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td></tr>
           <tr><td>提现--历史余额实时到账</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td></tr>
-          <tr><td>D0自动定时到账</td><td>0.0215</td><td>--</td><td>0.00</td><td>--</td><td>0.00</td><td>--</td><td>0.00</td><td>--</td></tr>
+          <tr><td>D0自动定时到账</td><td>0.0215%</td><td>--</td><td>0.00元</td><td>--</td><td>0.00%</td><td>--</td><td>0.00元</td><td>--</td></tr>
           ${D1.cspD1RateRow()}
         </tbody></table></div>
         <div class="rate-table-footer"><span>生效时间：${D1.state.rateUpdatedAt}</span><button class="link" data-action="rate-history">查看 D1结算收费 历史配置</button></div>

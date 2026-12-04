@@ -91,7 +91,7 @@ frame.addEventListener('load', () => {
       const rateRows = Array.from(d.querySelectorAll('.csp-rate-table .d1-rate-row'));
       ok('CSP费率页 产品名按收费方式＋计费项完整命名', JSON.stringify(rateRows.map(r => r.children[0].textContent)) === JSON.stringify(['D1结算收费笔笔收百分比','D1结算收费笔笔收固定值','D1结算收费笔笔收保底','D1结算收费笔笔收封顶','D1结算收费节假日收百分比','D1结算收费节假日收固定值','D1结算收费节假日收保底','D1结算收费节假日收封顶']));
       ok('CSP费率页 每行9列', rateRows.every(r => r.querySelectorAll('td').length === 9));
-      ok('CSP费率页 含固定值费率列', (html().match(/固定值费率\(元\/笔\)/g) || []).length === 2);
+      ok('CSP费率页 含固定值费率列且表头不重复标单位', (html().match(/固定值费率/g) || []).length === 2 && !html().includes('百分比费率(%)') && !html().includes('(元/笔)'));
       const rateCells = rateRows[0].querySelectorAll('td');
       ok('CSP费率页 商户签约下限默认=签约成本', rateCells[1].textContent === rateCells[5].textContent && rateCells[1].textContent.includes('0.30'));
 
@@ -104,8 +104,8 @@ frame.addEventListener('load', () => {
       const cspDefaultRows = Array.from(d.querySelectorAll('.csp-rate-table .d1-rate-row')).map(tr => Array.from(tr.children).map(td => td.textContent.trim()));
       const cspMinRow = cspDefaultRows.find(cells => cells[0].includes('笔笔收保底'));
       const cspMaxRow = cspDefaultRows.find(cells => cells[0].includes('笔笔收封顶'));
-      ok('CSP未填保底默认0', cspMinRow && cspMinRow[3] === '0.00' && cspMinRow[7] === '0.00');
-      ok('CSP未填封顶默认999999999', cspMaxRow && cspMaxRow[4] === '999999999.00' && cspMaxRow[8] === '999999999.00');
+      ok('CSP未填保底默认0元', cspMinRow && cspMinRow[3] === '0.00元' && cspMinRow[7] === '0.00元');
+      ok('CSP未填封顶默认999999999元', cspMaxRow && cspMaxRow[4] === '999999999.00元' && cspMaxRow[8] === '999999999.00元');
       w.D1.go('omp-rate');
       await wait(120);
       const ompDefaultRows = Array.from(d.querySelectorAll('.omp-real-rate-table .d1-rate-row')).map(tr => Array.from(tr.children).map(td => td.textContent.trim()));
@@ -116,7 +116,9 @@ frame.addEventListener('load', () => {
       Object.assign(w.D1.state.effective.rateMatrix['笔笔收'], savedLimit);
       w.D1.go('csp-rates');
       await wait(120);
-      ok('CSP恢复填写值后按实际值展示', d.querySelectorAll('.csp-rate-table .d1-rate-row')[2].children[3].textContent.trim() === w.D1.limitNumber(savedLimit.min, w.D1.DEFAULT_LIMIT_MIN));
+      ok('CSP恢复填写值后按实际值展示', d.querySelectorAll('.csp-rate-table .d1-rate-row')[2].children[3].textContent.trim() === w.D1.limitNumber(savedLimit.min, w.D1.DEFAULT_LIMIT_MIN) + '元');
+      const cspNumeric = Array.from(d.querySelectorAll('.csp-rate-table tbody td')).map(td => td.textContent.trim()).filter(t => /^\d/.test(t));
+      ok('CSP费率页 费率数值按%或元展示', cspNumeric.length > 0 && cspNumeric.every(t => /%$/.test(t) || /元$/.test(t)));
 
       // 5 OMP 费率/权限/历史
       click('[data-go="omp-rate"]');
